@@ -1,36 +1,22 @@
 <?php
 
 use App\Models\User;
-use Spatie\Permission\Models\Role;
 
-beforeEach(function () {
-    Role::findOrCreate('student', 'web');
-});
-
-test('guests are redirected to the login page for role dashboard', function () {
-    $response = $this->get(route('role.dashboard', ['role' => 'student']));
+test('guests are redirected to the login page for dashboard', function () {
+    $response = $this->get(route('admin.dashboard'));
     $response->assertRedirect(route('login'));
 });
 
-test('authenticated users can visit their role dashboard', function () {
-    $user = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $user->assignRole('student');
+test('authenticated admin is redirected from dashboard to attendance page', function () {
+    $user = User::factory()->create();
 
-    $this->actingAs($user);
-
-    $response = $this->get(route('role.dashboard', ['role' => 'student']));
-    $response->assertOk();
+    $response = $this->actingAs($user)->get(route('admin.dashboard'));
+    $response->assertRedirect(route('admin.attendance'));
 });
 
-test('legacy dashboard route redirects to role dashboard', function () {
-    $user = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $user->assignRole('student');
+test('authenticated admin can visit attendance page', function () {
+    $user = User::factory()->create();
 
-    $response = $this->actingAs($user)->get(route('dashboard'));
-
-    $response->assertRedirectToRoute('role.dashboard', ['role' => 'student']);
+    $response = $this->actingAs($user)->get(route('admin.attendance'));
+    $response->assertOk();
 });

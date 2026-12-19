@@ -17,15 +17,15 @@ class AdminTimetableHubController extends Controller
             ? (string) $request->query('mode', 'rooms')
             : 'rooms';
 
-        $days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        $days = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
-        $teachers = User::query()->role('teacher')->whereNotNull('approved_at')->orderBy('name')->get(['id', 'name']);
-        $students = User::query()->role('student')->whereNotNull('approved_at')->orderBy('name')->get(['id', 'name']);
+        $teachers = \App\Models\Teacher::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']);
+        $students = \App\Models\Student::query()->orderBy('name')->get(['id', 'name']);
         $classes = CourseClass::query()
-            ->with('course:id,name,code')
+            ->with(['course:id,name,code', 'teacher:id,name'])
             ->whereHas('schedules')
             ->orderBy('id')
-            ->get(['id', 'course_id']);
+            ->get(['id', 'name', 'course_id', 'teacher_id']);
         $rooms = Room::query()->orderBy('name')->get(['id', 'name']);
 
         $selectedTeacherId = $request->integer('teacher_id') > 0 ? $request->integer('teacher_id') : null;
@@ -34,6 +34,9 @@ class AdminTimetableHubController extends Controller
         $selectedRoomId = $request->integer('room_id') > 0 ? $request->integer('room_id') : null;
 
         $query = Schedule::query()
+            ->whereNotNull('day_of_week')
+            ->whereNotNull('start_time')
+            ->whereNotNull('end_time')
             ->with([
                 'class.course:id,name,code',
                 'class.teacher:id,name',
@@ -54,7 +57,7 @@ class AdminTimetableHubController extends Controller
         if ($mode === 'student') {
             if ($selectedStudentId !== null) {
                 $query->whereHas('class.students', function ($innerQuery) use ($selectedStudentId): void {
-                    $innerQuery->where('users.id', $selectedStudentId);
+                    $innerQuery->where('students.id', $selectedStudentId);
                 });
             } else {
                 $query->whereRaw('1 = 0');
@@ -74,7 +77,7 @@ class AdminTimetableHubController extends Controller
         }
 
         $schedules = $query
-            ->orderByRaw("CASE day_of_week WHEN 'monday' THEN 1 WHEN 'tuesday' THEN 2 WHEN 'wednesday' THEN 3 WHEN 'thursday' THEN 4 WHEN 'friday' THEN 5 WHEN 'saturday' THEN 6 WHEN 'sunday' THEN 7 END")
+            ->orderByRaw("CASE day_of_week WHEN 'saturday' THEN 1 WHEN 'sunday' THEN 2 WHEN 'monday' THEN 3 WHEN 'tuesday' THEN 4 WHEN 'wednesday' THEN 5 WHEN 'thursday' THEN 6 WHEN 'friday' THEN 7 END")
             ->orderBy('start_time')
             ->get();
 

@@ -17,16 +17,6 @@ class LoginResponse implements LoginResponseContract
      */
     public function toResponse($request)
     {
-        $user = auth()->user();
-
-        // If user is not approved, redirect to pending-approval
-        if (is_null($user->approved_at)) {
-            return redirect()->route('pending-approval');
-        }
-
-        return redirect()->route(
-            DashboardRedirector::routeNameFor($user),
-            DashboardRedirector::routeParametersFor($user)
-        );
+        return redirect()->route('admin.dashboard');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ProfileValidationRules;
+use App\Support\MonthlyAutoBackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,7 @@ class AdminSettingsController extends Controller
 {
     use ProfileValidationRules;
 
-    public function edit(Request $request): View
+    public function edit(Request $request, MonthlyAutoBackupService $autoBackupService): View
     {
         $user = $request->user();
 
@@ -21,6 +22,8 @@ class AdminSettingsController extends Controller
             'twoFactorEnabled' => $user->two_factor_confirmed_at !== null,
             'passwordLastChanged' => $user->password_changed_at?->diffForHumans() ?? 'Not tracked yet',
             'yearsInRole' => max(0, (int) $user->created_at?->diffInYears(now())),
+            'excelBackups' => $autoBackupService->listRecentExcelBackups(),
+            'lastAutoBackupCheck' => $autoBackupService->lastCheckedMonth(),
         ]);
     }
 

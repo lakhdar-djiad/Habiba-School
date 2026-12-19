@@ -12,13 +12,19 @@ class Course extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'code', 'price', 'description', 'program_id'];
+    protected $fillable = ['name', 'code', 'price', 'price_per_session', 'description'];
 
     protected function casts(): array
     {
         return [
             'price' => 'integer',
+            'price_per_session' => 'integer',
         ];
+    }
+
+    public function getPricePerSessionAttribute(): int
+    {
+        return (int) ($this->attributes['price_per_session'] ?? $this->attributes['price'] ?? 0);
     }
 
     public function scopeAvailable(Builder $query): Builder
@@ -31,13 +37,16 @@ class Course extends Model
         return $this->hasMany(CourseClass::class);
     }
 
-    public function program(): BelongsTo
-    {
-        return $this->belongsTo(LanguageProgram::class, 'program_id');
-    }
-
     public function studentTuitions(): HasMany
     {
         return $this->hasMany(StudentTuition::class);
+    }
+
+    /**
+     * Élèves ayant choisi ce cours comme « cours demandé » (students.requested_course_id).
+     */
+    public function requestingStudents(): HasMany
+    {
+        return $this->hasMany(Student::class, 'requested_course_id');
     }
 }

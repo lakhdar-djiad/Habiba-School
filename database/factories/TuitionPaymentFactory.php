@@ -14,14 +14,14 @@ class TuitionPaymentFactory extends Factory
     public function definition(): array
     {
         return [
-            'student_id' => User::factory(),
-            'parent_id' => null,
+            'student_id' => \App\Models\Student::factory(),
             'recorded_by' => null,
             'amount' => fake()->numberBetween(1000, 60000),
             'paid_on' => fake()->dateTimeBetween('-90 days', 'now')->format('Y-m-d'),
             'method' => fake()->randomElement(['cash', 'bank_transfer', 'card']),
             'reference' => strtoupper(fake()->bothify('PAY-######')),
             'notes' => null,
+            'sessions_purchased' => 0,
         ];
     }
 }

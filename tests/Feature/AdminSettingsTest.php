@@ -1,16 +1,14 @@
 <?php
 
-beforeEach(function () {
-    seedAuthorizationFixtures();
-});
+use App\Models\User;
 
 it('admin can open settings from the admin area and update profile details', function () {
-    $admin = createApprovedUserWithRole('admin');
+    $admin = User::factory()->create();
 
     $this->actingAs($admin)
         ->get(route('admin.settings'))
         ->assertOk()
-        ->assertSee('Admin Settings')
+        ->assertSee('Paramètres Administrateur')
         ->assertSee(route('admin.settings'), false)
         ->assertDontSee('Upload New Photo')
         ->assertDontSee('Max size of 800K');
@@ -33,25 +31,4 @@ it('admin can open settings from the admin area and update profile details', fun
     expect($admin->phone)->toBe('+213555222333');
     expect($admin->preferred_language)->toBe('french');
     expect($admin->bio)->toBe('Admin profile bio.');
-});
-
-it('settings pages no longer show photo upload controls', function () {
-    $rolesAndRoutes = [
-        'admin' => 'admin.settings',
-        'teacher' => 'teacher.settings',
-        'student' => 'student.settings',
-        'parent' => 'parent.settings',
-        'secretary' => 'secretary.settings',
-    ];
-
-    foreach ($rolesAndRoutes as $role => $routeName) {
-        $user = createApprovedUserWithRole($role);
-
-        $this->actingAs($user)
-            ->get(route($routeName))
-            ->assertOk()
-            ->assertDontSee('Upload New Photo')
-            ->assertDontSee('Upload Photo')
-            ->assertDontSee('Max size of 800K');
-    }
 });

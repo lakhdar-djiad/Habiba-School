@@ -11,7 +11,6 @@ class ScholarshipActivation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'parent_id',
         'student_id',
         'offer_key',
         'discount_percent',
@@ -28,13 +27,8 @@ class ScholarshipActivation extends Model
         ];
     }
 
-    public function parent(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'parent_id');
-    }
-
     public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'student_id');
+        return $this->belongsTo(Student::class, 'student_id');
     }
 }

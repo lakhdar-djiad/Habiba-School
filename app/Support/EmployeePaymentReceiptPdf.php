@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\EmployeePayment;
-use App\Models\User;
+use App\Models\Teacher;
 
 class EmployeePaymentReceiptPdf
 {
@@ -16,7 +16,7 @@ class EmployeePaymentReceiptPdf
     /**
      * @param  array<string, mixed>  $paymentData
      */
-    public function render(User $employee, ?EmployeePayment $employeePayment, array $paymentData): string
+    public function render(Teacher $employee, ?EmployeePayment $employeePayment, array $paymentData): string
     {
         $reference = 'EMP-'.str_pad((string) ($employeePayment?->id ?? 0), 6, '0', STR_PAD_LEFT);
         $expectedSalary = (int) ($paymentData['expected_salary'] ?? 0);

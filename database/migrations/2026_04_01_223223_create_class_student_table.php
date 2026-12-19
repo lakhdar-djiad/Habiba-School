@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('class_student', function (Blueprint $table) {
             $table->id();
             $table->foreignId('class_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
             $table->timestamp('enrolled_at')->useCurrent();
             $table->timestamps();
-            $table->unique(['class_id', 'user_id']);
+            $table->unique(['class_id', 'student_id']);
         });
     }
 

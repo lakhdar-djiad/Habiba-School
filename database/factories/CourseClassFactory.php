@@ -21,7 +21,7 @@ class CourseClassFactory extends Factory
     {
         return [
             'course_id' => Course::factory(),
-            'teacher_id' => User::factory(),
+            'teacher_id' => null,
             'capacity' => fake()->randomElement([25, 30, 35, 40, 50]),
         ];
     }

@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
-use App\Models\User;
+use App\Models\ScheduleException;
+use App\Models\Teacher;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class EmployeePaymentService
 {
@@ -13,12 +16,10 @@ class EmployeePaymentService
      *     totals: array<string, int>
      * }
      */
-    public function overview(string $role, string $status, string $search): array
+    public function overview(string $status, string $search): array
     {
-        $employees = User::query()
-            ->role($this->roleFilter($role))
-            ->whereNotNull('approved_at')
-            ->with(['roles:id,name', 'employeePayment'])
+        $employees = Teacher::query()
+            ->with(['employeePayment'])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($innerQuery) use ($search): void {
                     $innerQuery
@@ -30,8 +31,11 @@ class EmployeePaymentService
             ->orderBy('name')
             ->get();
 
+        $teacherIds = $employees->pluck('id')->all();
+        $financialsByTeacher = $this->computeBulkFinancials($employees, $teacherIds);
+
         $rows = $employees
-            ->map(fn (User $employee): array => $this->employeeRow($employee))
+            ->map(fn (Teacher $employee): array => $this->employeeRow($employee, $financialsByTeacher[$employee->id] ?? null))
             ->when($status !== 'all', fn (Collection $rows): Collection => $rows->where('status', $status)->values())
             ->values();
 
@@ -51,47 +55,100 @@ class EmployeePaymentService
     }
 
     /**
-     * @return list<string>
+     * Calcul agrégé en 2 requêtes SQL pour tous les enseignants (zéro N+1, préserve commission_percentage ?? 50).
+     *
+     * @param  Collection<int, Teacher>  $employees
+     * @param  array<int, int>  $teacherIds
+     * @return array<int, array<string, int>>
      */
-    private function roleFilter(string $role): array
+    private function computeBulkFinancials(Collection $employees, array $teacherIds): array
     {
-        return match ($role) {
-            'teacher' => ['teacher'],
-            'secretary' => ['secretary'],
-            default => ['teacher', 'secretary'],
-        };
+        if ($teacherIds === []) {
+            return [];
+        }
+
+        $attendanceQuery = DB::table('attendance_records')
+            ->join('classes', 'classes.id', '=', 'attendance_records.class_id')
+            ->leftJoin('courses', 'courses.id', '=', 'classes.course_id')
+            ->whereIn('classes.teacher_id', $teacherIds)
+            ->where('attendance_records.status', 'present');
+
+        if (Schema::hasTable('schedule_exceptions')) {
+            $attendanceQuery->whereNotExists(function ($sub): void {
+                $sub->selectRaw('1')
+                    ->from('schedule_exceptions')
+                    ->whereColumn('schedule_exceptions.class_id', 'attendance_records.class_id')
+                    ->whereColumn('schedule_exceptions.date', 'attendance_records.date')
+                    ->whereIn('schedule_exceptions.type', [
+                        ScheduleException::TYPE_CANCELLED,
+                        ScheduleException::TYPE_MOVED_OUT,
+                    ]);
+            });
+        }
+
+        $attendanceByTeacher = $attendanceQuery
+            ->selectRaw('classes.teacher_id, COUNT(*) as total_sessions, COALESCE(SUM(COALESCE(courses.price_per_session, 0)), 0) as total_revenue')
+            ->groupBy('classes.teacher_id')
+            ->get()
+            ->keyBy('teacher_id');
+
+        $paidByTeacher = DB::table('employee_payments')
+            ->whereIn('employee_id', $teacherIds)
+            ->selectRaw('employee_id, COALESCE(SUM(amount_paid), 0) as amount_paid, MAX(id) as latest_payment_id')
+            ->groupBy('employee_id')
+            ->get()
+            ->keyBy('employee_id');
+
+        $map = [];
+        foreach ($employees as $teacher) {
+            $att = $attendanceByTeacher->get($teacher->id);
+            $pay = $paidByTeacher->get($teacher->id);
+            $totalSessions = (int) ($att->total_sessions ?? 0);
+            $totalRevenue = (int) ($att->total_revenue ?? 0);
+            $percentage = (int) ($teacher->commission_percentage ?? 50);
+            $expectedSalary = (int) round(($totalRevenue * $percentage) / 100);
+            $amountPaid = (int) ($pay->amount_paid ?? 0);
+            $latestPaymentId = $pay && $pay->latest_payment_id ? (int) $pay->latest_payment_id : null;
+
+            $map[$teacher->id] = [
+                'total_sessions' => $totalSessions,
+                'total_revenue' => $totalRevenue,
+                'commission_percentage' => $percentage,
+                'expected_salary' => $expectedSalary,
+                'amount_paid' => $amountPaid,
+                'remaining' => max(0, $expectedSalary - $amountPaid),
+                'latest_payment_id' => $latestPaymentId,
+            ];
+        }
+
+        return $map;
     }
 
     /**
+     * @param  array<string, int>|null  $precomputedFinancials
      * @return array<string, mixed>
      */
-    public function employeeRow(User $employee): array
+    public function employeeRow(Teacher $employee, ?array $precomputedFinancials = null): array
     {
-        $expectedSalary = (int) ($employee->employeePayment?->expected_salary ?? 0);
-        $amountPaid = (int) ($employee->employeePayment?->amount_paid ?? 0);
-        $remaining = max($expectedSalary - $amountPaid, 0);
+        $financials = $precomputedFinancials ?? $employee->calculateFinancials();
+        $expectedSalary = $financials['expected_salary'];
+        $amountPaid = $financials['amount_paid'];
+        $remaining = $financials['remaining'];
 
         return [
             'employee' => $employee,
-            'role' => $this->displayRole($employee),
+            'role' => 'Enseignant',
+            'total_sessions' => $financials['total_sessions'],
+            'total_revenue' => $financials['total_revenue'],
+            'commission_percentage' => $financials['commission_percentage'],
             'expected_salary' => $expectedSalary,
             'amount_paid' => $amountPaid,
             'remaining' => $remaining,
             'status' => $this->statusFor($expectedSalary, $amountPaid),
+            'latest_payment_id' => $financials['latest_payment_id'] ?? $employee->employeePayment?->id,
             'notes' => $employee->employeePayment?->notes,
             'updated_at' => $employee->employeePayment?->updated_at,
         ];
-    }
-
-    private function displayRole(User $employee): string
-    {
-        $employee->loadMissing('roles:id,name');
-
-        if ($employee->hasRole('teacher')) {
-            return 'Teacher';
-        }
-
-        return 'Secretary';
     }
 
     private function statusFor(int $expectedSalary, int $amountPaid): string

@@ -14,15 +14,13 @@ return new class extends Migration
         Schema::create('attendance_records', function (Blueprint $table) {
             $table->id();
             $table->foreignId('class_id')->constrained('classes')->cascadeOnDelete();
-            $table->foreignId('student_id')->constrained('users')->cascadeOnDelete();
-            $table->date('attendance_date');
-            $table->enum('status', ['present', 'late', 'absent']);
-            $table->unsignedTinyInteger('grade')->nullable();
-            $table->text('feedback')->nullable();
+            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
+            $table->date('date');
+            $table->enum('status', ['present', 'absent']);
             $table->timestamps();
 
-            $table->unique(['class_id', 'student_id', 'attendance_date'], 'attendance_unique_per_day');
-            $table->index(['class_id', 'attendance_date'], 'attendance_class_date_index');
+            $table->unique(['class_id', 'student_id', 'date'], 'attendance_unique_per_day');
+            $table->index(['class_id', 'date'], 'attendance_class_date_index');
         });
     }
 

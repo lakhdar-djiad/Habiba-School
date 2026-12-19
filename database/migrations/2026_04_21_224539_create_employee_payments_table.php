@@ -13,8 +13,11 @@ return new class extends Migration
     {
         Schema::create('employee_payments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('employee_id')->unique()->constrained('users')->cascadeOnDelete();
+            $table->foreignId('employee_id')->constrained('teachers')->cascadeOnDelete();
             $table->foreignId('recorded_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedInteger('total_sessions')->default(0);
+            $table->unsignedInteger('total_revenue')->default(0);
+            $table->unsignedInteger('commission_percentage')->default(50);
             $table->unsignedInteger('expected_salary')->default(0);
             $table->unsignedInteger('amount_paid')->default(0);
             $table->text('notes')->nullable();

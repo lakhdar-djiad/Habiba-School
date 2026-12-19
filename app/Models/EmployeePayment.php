@@ -18,6 +18,9 @@ class EmployeePayment extends Model
     protected $fillable = [
         'employee_id',
         'recorded_by',
+        'total_sessions',
+        'total_revenue',
+        'commission_percentage',
         'expected_salary',
         'amount_paid',
         'notes',
@@ -29,6 +32,9 @@ class EmployeePayment extends Model
     protected function casts(): array
     {
         return [
+            'total_sessions' => 'integer',
+            'total_revenue' => 'integer',
+            'commission_percentage' => 'integer',
             'expected_salary' => 'integer',
             'amount_paid' => 'integer',
         ];
@@ -36,7 +42,12 @@ class EmployeePayment extends Model
 
     public function employee(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'employee_id');
+        return $this->belongsTo(Teacher::class, 'employee_id');
+    }
+
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class, 'employee_id');
     }
 
     public function recorder(): BelongsTo

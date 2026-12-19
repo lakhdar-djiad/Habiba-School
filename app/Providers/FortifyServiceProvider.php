@@ -52,46 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        // Redirect login and register to the custom register-login page
-        // But if user is already logged in, redirect to appropriate page
-        Fortify::loginView(function () {
-            if (auth()->check()) {
-                $user = auth()->user();
-                if (is_null($user->approved_at)) {
-                    return redirect()->route('pending-approval');
-                }
-
-                return redirect()->route(
-                    DashboardRedirector::routeNameFor($user),
-                    DashboardRedirector::routeParametersFor($user)
-                );
-            }
-
-            return redirect()->route('register-login');
-        });
-
-        Fortify::registerView(function () {
-            if (auth()->check()) {
-                $user = auth()->user();
-                if (is_null($user->approved_at)) {
-                    return redirect()->route('pending-approval');
-                }
-
-                return redirect()->route(
-                    DashboardRedirector::routeNameFor($user),
-                    DashboardRedirector::routeParametersFor($user)
-                );
-            }
-
-            return redirect()->route('register-login', ['tab' => 'register']);
-        });
-
-        // Keep other views using Livewire components
-        Fortify::verifyEmailView(fn () => view('livewire.auth.verify-email'));
-        Fortify::twoFactorChallengeView(fn () => view('livewire.auth.two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => view('livewire.auth.confirm-password'));
-        Fortify::resetPasswordView(fn () => view('livewire.auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
+        Fortify::loginView(fn () => view('auth.login'));
     }
 
     /**

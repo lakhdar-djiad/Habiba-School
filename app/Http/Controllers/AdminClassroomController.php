@@ -35,47 +35,52 @@ class AdminClassroomController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120', 'unique:rooms,name'],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
         Room::query()->create([
             'name' => $validated['name'],
             'location' => null,
-            'capacity' => 30,
+            'capacity' => isset($validated['capacity']) ? (int) $validated['capacity'] : 30,
         ]);
 
         return redirect()
             ->route('admin.classrooms.index')
-            ->with('success', 'Classroom added successfully.');
+            ->with('success', __('Salle ajoutée avec succès.'));
     }
 
     public function update(Request $request, Room $room): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120', 'unique:rooms,name,'.$room->id],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
         $room->update([
             'name' => $validated['name'],
             'location' => null,
+            'capacity' => isset($validated['capacity']) ? (int) $validated['capacity'] : $room->capacity,
         ]);
 
         return redirect()
             ->route('admin.classrooms.index')
-            ->with('success', 'Classroom updated successfully.');
+            ->with('success', __('Salle mise à jour avec succès.'));
     }
 
     public function destroy(Room $room): RedirectResponse
     {
-        if ($room->schedules()->exists()) {
+        $schedulesCount = $room->schedules()->count();
+
+        if ($schedulesCount > 0) {
             return redirect()
                 ->route('admin.classrooms.index')
-                ->with('error', 'Cannot delete classroom that is used in schedules.');
+                ->with('error', __('Impossible de supprimer cette salle : elle est utilisée par :count créneau(x) d\'emploi du temps.', ['count' => $schedulesCount]));
         }
 
         $room->delete();
 
         return redirect()
             ->route('admin.classrooms.index')
-            ->with('success', 'Classroom deleted successfully.');
+            ->with('success', __('Salle supprimée avec succès.'));
     }
 }

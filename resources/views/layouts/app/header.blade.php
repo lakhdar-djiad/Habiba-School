@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="ltr" class="dark">
     <head>
         @include('partials.head')
     </head>
@@ -22,6 +22,12 @@
             <flux:spacer />
 
             <flux:navbar class="me-1.5 space-x-0.5 rtl:space-x-reverse py-0!">
+                <!-- Language Selector -->
+                <div class="flex items-center gap-1 p-0.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 mr-2">
+                    <a href="{{ route('set-locale', 'fr') }}" class="text-[11px] font-bold px-2.5 py-1 rounded-md transition-all {{ app()->getLocale() === 'fr' ? 'bg-[#006A41] text-white shadow-xs' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700' }}">Français</a>
+                    <a href="{{ route('set-locale', 'ar') }}" class="text-[11px] font-bold px-2.5 py-1 rounded-md transition-all {{ app()->getLocale() === 'ar' ? 'bg-[#006A41] text-white shadow-xs' : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700' }}">العربية</a>
+                </div>
+
                 <flux:tooltip :content="__('Search')" position="bottom">
                     <flux:navbar.item class="!h-10 [&>div>svg]:size-5" icon="magnifying-glass" href="#" :label="__('Search')" />
                 </flux:tooltip>

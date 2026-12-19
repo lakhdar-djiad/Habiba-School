@@ -3,11 +3,8 @@
 use App\Models\CourseClass;
 use App\Models\Schedule;
 use App\Models\User;
-use Database\Seeders\PermissionSeeder;
-use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /*
@@ -51,27 +48,14 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
-{
-    // ..
-}
-
 function seedAuthorizationFixtures(): void
 {
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-    (new PermissionSeeder)->run();
-    (new RoleSeeder)->run();
+    // No-op for local-only admin
 }
 
 function createApprovedUserWithRole(string $role): User
 {
-    $user = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $user->assignRole($role);
-
-    return $user;
+    return User::factory()->create();
 }
 
 function scheduleClassOnDate(CourseClass $courseClass, string $date): Schedule

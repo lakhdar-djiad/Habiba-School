@@ -16,12 +16,7 @@ beforeEach(function () {
 
 function createAdminForClassroomTests(): User
 {
-    $admin = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $admin->assignRole('admin');
-
-    return $admin;
+    return User::factory()->create();
 }
 
 test('admin can view manage classrooms page', function () {
@@ -31,8 +26,8 @@ test('admin can view manage classrooms page', function () {
     $this->actingAs($admin)
         ->get(route('admin.classrooms.index'))
         ->assertOk()
-        ->assertSee('Manage Classrooms')
-        ->assertSee('Add New Classroom');
+        ->assertSee('Gestion des Salles')
+        ->assertSee('Ajouter une Salle');
 });
 
 test('admin can create classroom in rooms table', function () {
@@ -74,8 +69,11 @@ test('admin cannot delete classroom used in schedule', function () {
     $admin = createAdminForClassroomTests();
     $room = Room::factory()->create();
 
-    $teacher = User::factory()->create(['approved_at' => now()]);
-    $teacher->assignRole('teacher');
+    $teacher = \App\Models\Teacher::create([
+        'name' => 'Test Teacher',
+        'email' => 'teacher@test.com',
+        'status' => 'active',
+    ]);
 
     $course = Course::factory()->create();
     $class = CourseClass::factory()->create([

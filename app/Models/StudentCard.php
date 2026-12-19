@@ -12,7 +12,7 @@ class StudentCard extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id',
+        'student_id',
         'card_number',
         'valid_from',
         'valid_to',
@@ -28,16 +28,16 @@ class StudentCard extends Model
         ];
     }
 
-    public function user(): BelongsTo
+    public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Student::class, 'student_id');
     }
 
     protected static function booted(): void
     {
         static::saving(function (StudentCard $card): void {
-            $approvedAt = $card->user?->approved_at
-                ? Carbon::parse($card->user->approved_at)
+            $approvedAt = $card->student?->created_at
+                ? Carbon::parse($card->student->created_at)
                 : null;
 
             $sourceDate = $approvedAt ?? now();

@@ -1,21 +1,21 @@
-<x-layouts.admin :title="__('Manage Classrooms')" :user="auth()->user()" :current-route="'admin.classrooms.index'">
+<x-layouts.admin :title="__('Gestion des Salles')" :user="auth()->user()" :current-route="'admin.classrooms.index'">
     <div class="mx-auto w-full max-w-7xl space-y-8">
         <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div class="max-w-2xl">
-                <h1 class="text-4xl font-extrabold tracking-tight md:text-5xl" style="color: #181D19; letter-spacing: -0.9px;">Manage Classrooms</h1>
+                <h1 class="text-4xl font-extrabold tracking-tight md:text-5xl" style="color: #181D19; letter-spacing: -0.9px;">Gestion des Salles</h1>
                 <p class="mt-3 text-lg leading-8" style="color: #3F4941;">
-                    Manage and allocate learning spaces used in schedule planning.
+                    Gérez et attribuez les salles de classe utilisées pour les plannings et les groupes.
                 </p>
             </div>
 
             <button
                 type="button"
                 onclick="openCreateClassroomModal()"
-                class="inline-flex h-12 items-center justify-center gap-3 rounded-xl px-6 py-4 text-center text-[16px] font-bold text-white shadow-sm transition hover:opacity-90"
+                class="inline-flex h-12 items-center justify-center gap-3 rounded-xl px-6 py-4 text-center text-[16px] font-bold text-white shadow-sm transition hover:opacity-90 cursor-pointer"
                 style="background-color: #2D8C5E;"
             >
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span>Add New Classroom</span>
+                <span>Ajouter une Salle</span>
             </button>
         </div>
 
@@ -41,41 +41,36 @@
             </div>
         @endif
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <article class="rounded-xl p-6" style="background: #FFFFFF; box-shadow: 0px 20px 40px -20px rgba(26, 27, 34, 0.06);">
-                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #94A3B8;">Total Spaces</p>
+                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #94A3B8;">Total des Salles</p>
                 <p class="mt-2 text-5xl font-black" style="color: #2D8C5E;">{{ $totalClassrooms }}</p>
             </article>
 
             <article class="rounded-xl border-l-4 p-6" style="border-left-color: #10B981; background: #FFFFFF; box-shadow: 0px 20px 40px -20px rgba(26, 27, 34, 0.06);">
-                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #94A3B8;">Currently Active</p>
+                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #94A3B8;">Salles Occupées / Planifiées</p>
                 <p class="mt-2 text-5xl font-black" style="color: #1A1B22;">{{ $activeClassrooms }}</p>
             </article>
 
             <article class="rounded-xl p-6" style="background: #FFFFFF; box-shadow: 0px 20px 40px -20px rgba(26, 27, 34, 0.06);">
-                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #94A3B8;">Unscheduled</p>
+                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #94A3B8;">Salles Libres</p>
                 <p class="mt-2 text-5xl font-black" style="color: #1A1B22;">{{ $unusedClassrooms }}</p>
-            </article>
-
-            <article class="relative overflow-hidden rounded-xl p-6" style="background: #2D8C5E; box-shadow: 0px 20px 40px -20px rgba(26, 27, 34, 0.06);">
-                <p class="text-xs font-bold uppercase tracking-[1.2px]" style="color: #DDE1FF;">System Health</p>
-                <p class="mt-2 text-5xl font-black text-white">99.9%</p>
             </article>
         </div>
 
         <section class="overflow-hidden rounded-2xl" style="background: #FFFFFF; box-shadow: 0px 20px 40px -20px rgba(26, 27, 34, 0.06);">
             <div class="flex flex-col gap-3 border-b px-8 py-6 md:flex-row md:items-center md:justify-between" style="background: rgba(248, 250, 252, 0.5); border-color: #E8E7F1;">
-                <h2 class="text-[30px] font-bold leading-none" style="color: #1A1B22;">Active Learning Spaces</h2>
+                <h2 class="text-[30px] font-bold leading-none" style="color: #1A1B22;">Liste des Salles de Classe</h2>
                 <form method="GET" action="{{ route('admin.classrooms.index') }}" class="flex items-center gap-2">
                     <input
                         type="text"
                         name="search"
                         value="{{ $search }}"
-                        placeholder="Search learning spaces"
+                        placeholder="Rechercher une salle"
                         class="rounded-lg border px-4 py-2 text-sm"
                         style="border-color: rgba(196, 197, 213, 0.3);"
                     >
-                    <button type="submit" class="rounded-lg border px-4 py-2 text-sm font-semibold" style="border-color: rgba(196, 197, 213, 0.3); color: #1A1B22;">Filter</button>
+                    <button type="submit" class="rounded-lg border px-4 py-2 text-sm font-semibold" style="border-color: rgba(196, 197, 213, 0.3); color: #1A1B22;">{{ __('Filtrer') }}</button>
                 </form>
             </div>
 
@@ -83,10 +78,10 @@
                 <table class="min-w-full">
                     <thead>
                         <tr style="background: rgba(244, 242, 252, 0.3);">
-                            <th class="px-8 py-6 text-left text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Room Name</th>
-                            <th class="px-8 py-6 text-left text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Current Status</th>
-                            <th class="px-8 py-6 text-left text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Schedule Usage</th>
-                            <th class="px-8 py-6 text-right text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Actions</th>
+                            <th class="px-8 py-6 text-left text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Nom de la Salle</th>
+                            <th class="px-8 py-6 text-left text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Statut Actuel</th>
+                            <th class="px-8 py-6 text-left text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">Créneaux Assignés</th>
+                            <th class="px-8 py-6 text-right text-xs font-bold uppercase tracking-[1.2px]" style="color: #444653;">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,17 +94,17 @@
                                     @if($room->schedules_count > 0)
                                         <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style="background: #D1FAE5; color: #065F46;">
                                             <span class="h-1.5 w-1.5 rounded-full" style="background: #059669;"></span>
-                                            Active
+                                            Utilisée
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style="background: #FEF3C7; color: #92400E;">
                                             <span class="h-1.5 w-1.5 rounded-full" style="background: #D97706;"></span>
-                                            Idle
+                                            Disponible
                                         </span>
                                     @endif
                                 </td>
                                 <td class="px-8 py-6 text-sm" style="color: #444653;">
-                                    {{ $room->schedules_count }} slot(s)
+                                    {{ $room->schedules_count }} créneau(x)
                                 </td>
                                 <td class="px-8 py-6">
                                     <div class="flex justify-end gap-2">
@@ -118,16 +113,17 @@
                                             onclick="openEditClassroomModal(this)"
                                             data-id="{{ $room->id }}"
                                             data-name="{{ $room->name }}"
+                                            data-capacity="{{ $room->capacity ?? 30 }}"
                                             class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-gray-100"
-                                            title="Edit"
+                                            title="{{ __('Modifier') }}"
                                         >
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #94A3B8;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                         </button>
 
-                                        <form method="POST" action="{{ route('admin.classrooms.destroy', $room) }}" onsubmit="return confirm('Delete this classroom?')">
+                                        <form method="POST" action="{{ route('admin.classrooms.destroy', $room) }}" onsubmit="return confirm('Supprimer cette salle de classe ?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-red-50" title="Delete">
+                                            <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-red-50" title="{{ __('Supprimer') }}">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #CA2121;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12M9 7V4h6v3m-7 4v6m4-6v6m5 4H7a2 2 0 01-2-2V7h14v12a2 2 0 01-2 2z"/></svg>
                                             </button>
                                         </form>
@@ -136,7 +132,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-8 py-12 text-center text-sm" style="color: #64748B;">No classrooms found.</td>
+                                <td colspan="4" class="px-8 py-12 text-center text-sm" style="color: #64748B;">Aucune salle de classe trouvée.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -144,7 +140,6 @@
             </div>
 
             <div class="flex items-center justify-between border-t px-8 py-4" style="border-color: #F4F2FC;">
-                <p class="text-sm" style="color: #444653;">Showing {{ $rooms->firstItem() ?? 0 }} to {{ $rooms->lastItem() ?? 0 }} of {{ $rooms->total() }} classrooms</p>
                 {{ $rooms->links() }}
             </div>
         </section>
@@ -153,7 +148,7 @@
     <div id="createClassroomModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" onclick="if(event.target===this){closeCreateClassroomModal()}">
         <div class="w-full max-w-2xl rounded-2xl p-6" style="background-color: #FFFFFF;" onclick="event.stopPropagation()">
             <div class="mb-5 flex items-center justify-between">
-                <h3 class="text-xl font-bold" style="color: #181D19;">Add New Classroom</h3>
+                <h3 class="text-xl font-bold" style="color: #181D19;">Ajouter une Salle de Classe</h3>
                 <button type="button" onclick="closeCreateClassroomModal()" class="rounded-lg p-2 hover:bg-gray-100">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #64748B;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -163,13 +158,18 @@
                 @csrf
 
                 <div>
-                    <label class="mb-1 block text-xs font-semibold uppercase" style="color: #3F4941;">Room Name</label>
-                    <input name="name" required placeholder="e.g. Room 101" class="w-full rounded-xl border px-4 py-2.5 text-sm" style="border-color: #E2E8F0;" />
+                    <label class="mb-1 block text-xs font-semibold uppercase" style="color: #3F4941;">Nom de la Salle</label>
+                    <input name="name" required placeholder="ex: Salle 101" class="w-full rounded-xl border px-4 py-2.5 text-sm" style="border-color: #E2E8F0;" />
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase" style="color: #3F4941;">{{ __('Capacité') }}</label>
+                    <input name="capacity" type="number" min="1" max="500" value="30" class="w-full rounded-xl border px-4 py-2.5 text-sm" style="border-color: #E2E8F0;" />
                 </div>
 
                 <div class="mt-2 flex justify-end gap-3">
-                    <button type="button" onclick="closeCreateClassroomModal()" class="rounded-xl border px-4 py-2.5 text-sm font-semibold" style="border-color: #E2E8F0; color: #3F4941;">Cancel</button>
-                    <button type="submit" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style="background-color: #2D8C5E;">Create Classroom</button>
+                    <button type="button" onclick="closeCreateClassroomModal()" class="rounded-xl border px-4 py-2.5 text-sm font-semibold" style="border-color: #E2E8F0; color: #3F4941;">{{ __('Annuler') }}</button>
+                    <button type="submit" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style="background-color: #2D8C5E;">Créer la Salle</button>
                 </div>
             </form>
         </div>
@@ -178,7 +178,7 @@
     <div id="editClassroomModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" onclick="if(event.target===this){closeEditClassroomModal()}">
         <div class="w-full max-w-xl rounded-2xl p-6" style="background-color: #FFFFFF;" onclick="event.stopPropagation()">
             <div class="mb-5 flex items-center justify-between">
-                <h3 class="text-xl font-bold" style="color: #181D19;">Edit Classroom</h3>
+                <h3 class="text-xl font-bold" style="color: #181D19;">Modifier la Salle</h3>
                 <button type="button" onclick="closeEditClassroomModal()" class="rounded-lg p-2 hover:bg-gray-100">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #64748B;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -189,13 +189,18 @@
                 @method('PATCH')
 
                 <div>
-                    <label class="mb-1 block text-xs font-semibold uppercase" style="color: #3F4941;">Room Name</label>
+                    <label class="mb-1 block text-xs font-semibold uppercase" style="color: #3F4941;">Nom de la Salle</label>
                     <input id="edit_room_name" name="name" type="text" required class="w-full rounded-xl border px-4 py-2.5 text-sm" style="border-color: #E2E8F0;" />
                 </div>
 
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase" style="color: #3F4941;">{{ __('Capacité') }}</label>
+                    <input id="edit_room_capacity" name="capacity" type="number" min="1" max="500" class="w-full rounded-xl border px-4 py-2.5 text-sm" style="border-color: #E2E8F0;" />
+                </div>
+
                 <div class="mt-2 flex justify-end gap-3">
-                    <button type="button" onclick="closeEditClassroomModal()" class="rounded-xl border px-4 py-2.5 text-sm font-semibold" style="border-color: #E2E8F0; color: #3F4941;">Cancel</button>
-                    <button type="submit" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style="background-color: #2D8C5E;">Save Changes</button>
+                    <button type="button" onclick="closeEditClassroomModal()" class="rounded-xl border px-4 py-2.5 text-sm font-semibold" style="border-color: #E2E8F0; color: #3F4941;">{{ __('Annuler') }}</button>
+                    <button type="submit" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white" style="background-color: #2D8C5E;">{{ __('Sauvegarder') }}</button>
                 </div>
             </form>
         </div>
@@ -223,9 +228,11 @@
             if (!modal || !form || !button) return;
 
             const roomId = button.getAttribute('data-id');
-            form.action = `{{ url('/admin/classrooms') }}/${roomId}`;
+            form.action = @json(route('admin.classrooms.update', ['room' => '__ID__'])).replace('__ID__', roomId);
 
             document.getElementById('edit_room_name').value = button.getAttribute('data-name') || '';
+            const capEl = document.getElementById('edit_room_capacity');
+            if (capEl) capEl.value = button.getAttribute('data-capacity') || '30';
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');

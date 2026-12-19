@@ -4,25 +4,16 @@ use App\Models\Course;
 use App\Models\CourseClass;
 use App\Models\Room;
 use App\Models\Schedule;
+use App\Models\Teacher;
 use App\Models\User;
-use App\Notifications\ScheduleChangedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
-beforeEach(function () {
-    seedAuthorizationFixtures();
-});
-
 function createApprovedAdmin(): User
 {
-    $admin = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $admin->assignRole('admin');
-
-    return $admin;
+    return User::factory()->create();
 }
 
 test('admin can view manage schedule page', function () {
@@ -33,9 +24,9 @@ test('admin can view manage schedule page', function () {
 
     $response
         ->assertOk()
-        ->assertSee('Manage Schedule')
-        ->assertSee('Add Schedule Slot')
-        ->assertSee('Timetable Hub');
+        ->assertSee('Gestion du Planning')
+        ->assertSee('Ajouter un Créneau Horaire')
+        ->assertSee('Hub Horaires');
 });
 
 test('admin can open schedule timetable hub page', function () {
@@ -46,16 +37,19 @@ test('admin can open schedule timetable hub page', function () {
 
     $response
         ->assertOk()
-        ->assertSee('Timetable Hub')
-        ->assertSee('Back to Manage Schedule');
+        ->assertSee('Hub Emplois du Temps')
+        ->assertSee('Retour à la gestion du planning');
 });
 
 test('admin can create schedule slot', function () {
     /** @var TestCase $this */
     $admin = createApprovedAdmin();
 
-    $teacher = User::factory()->create(['approved_at' => now()]);
-    $teacher->assignRole('teacher');
+    $teacher = Teacher::create([
+        'name' => 'Test Teacher',
+        'email' => 'teacher@test.com',
+        'status' => 'active',
+    ]);
 
     $course = Course::factory()->create();
     $group = CourseClass::factory()->create([
@@ -81,79 +75,44 @@ test('admin can create schedule slot', function () {
     ]);
 });
 
-test('admin schedule changes notify assigned teacher students and linked parents only', function () {
+test('admin can create schedule slot for newly created group using French day name', function () {
     /** @var TestCase $this */
     $admin = createApprovedAdmin();
-    $teacher = createApprovedUserWithRole('teacher');
-    $parent = createApprovedUserWithRole('parent');
-    $student = User::factory()->create([
-        'approved_at' => now(),
-        'parent_id' => $parent->id,
-        'name' => 'Scheduled Student',
-    ]);
-    $student->assignRole('student');
-    $unrelatedStudent = createApprovedUserWithRole('student');
-    $course = Course::factory()->create([
-        'name' => 'Italian A1',
-        'code' => 'A1',
-    ]);
-    $group = CourseClass::factory()->create([
-        'course_id' => $course->id,
-        'teacher_id' => $teacher->id,
-    ]);
-    $group->students()->attach($student->id, ['enrolled_at' => now()]);
-    $room = Room::factory()->create(['name' => 'Room 10']);
 
-    $this->actingAs($admin)->post(route('admin.schedule.store'), [
-        'class_id' => $group->id,
+    $newGroup = CourseClass::factory()->create();
+    $room = Room::factory()->create();
+
+    $response = $this->actingAs($admin)->post(route('admin.schedule.store'), [
+        'class_id' => $newGroup->id,
         'room_id' => $room->id,
-        'day_of_week' => 'monday',
-        'start_time' => '09:00',
-        'end_time' => '10:30',
-    ])->assertRedirect(route('admin.schedule.index'));
+        'day_of_week' => 'mercredi',
+        'start_time' => '14:00',
+        'end_time' => '15:30',
+    ]);
 
-    $schedule = Schedule::query()->latest('id')->firstOrFail();
-    $studentNotification = $student->fresh()->notifications()->latest()->first();
+    $response->assertRedirect(route('admin.schedule.index'));
 
-    expect($teacher->fresh()->notifications()->count())->toBe(1);
-    expect($studentNotification->type)->toBe(ScheduleChangedNotification::class);
-    expect($studentNotification->data['type'])->toBe('schedule_changed');
-    expect($studentNotification->data['action'])->toBe('created');
-    expect($studentNotification->data['course_name'])->toBe('Italian A1');
-    expect($studentNotification->data['actor_role'])->toBe('admin');
-    expect($parent->fresh()->notifications()->count())->toBe(1);
-    expect($parent->fresh()->notifications()->latest()->first()->data['child_id'])->toBe($student->id);
-    expect($unrelatedStudent->fresh()->notifications()->count())->toBe(0);
-
-    $this->actingAs($admin)->patch(route('admin.schedule.update', $schedule), [
-        'class_id' => $group->id,
+    $this->assertDatabaseHas('schedules', [
+        'class_id' => $newGroup->id,
         'room_id' => $room->id,
-        'day_of_week' => 'monday',
-        'start_time' => '11:00',
-        'end_time' => '12:30',
-    ])->assertRedirect(route('admin.schedule.index'));
-
-    expect($student->fresh()->notifications()->where('data->action', 'updated')->exists())->toBeTrue();
-    expect($teacher->fresh()->notifications()->count())->toBe(2);
-    expect($parent->fresh()->notifications()->count())->toBe(2);
-
-    $this->actingAs($admin)
-        ->delete(route('admin.schedule.destroy', $schedule))
-        ->assertRedirect(route('admin.schedule.index'));
-
-    expect($student->fresh()->notifications()->where('data->action', 'cancelled')->exists())->toBeTrue();
-    expect($teacher->fresh()->notifications()->count())->toBe(3);
-    expect($parent->fresh()->notifications()->count())->toBe(3);
+        'day_of_week' => 'wednesday',
+    ]);
 });
 
 test('admin cannot create room conflict schedule slot', function () {
     /** @var TestCase $this */
     $admin = createApprovedAdmin();
 
-    $teacherA = User::factory()->create(['approved_at' => now()]);
-    $teacherA->assignRole('teacher');
-    $teacherB = User::factory()->create(['approved_at' => now()]);
-    $teacherB->assignRole('teacher');
+    $teacherA = Teacher::create([
+        'name' => 'Teacher A',
+        'email' => 'a@teacher.com',
+        'status' => 'active',
+    ]);
+    $teacherB = Teacher::create([
+        'name' => 'Teacher B',
+        'email' => 'b@teacher.com',
+        'status' => 'active',
+    ]);
 
     $courseA = Course::factory()->create();
     $courseB = Course::factory()->create();
@@ -191,8 +150,11 @@ test('admin cannot create teacher conflict schedule slot', function () {
     /** @var TestCase $this */
     $admin = createApprovedAdmin();
 
-    $teacher = User::factory()->create(['approved_at' => now()]);
-    $teacher->assignRole('teacher');
+    $teacher = Teacher::create([
+        'name' => 'Conflicting Teacher',
+        'email' => 'conflict@teacher.com',
+        'status' => 'active',
+    ]);
 
     $courseA = Course::factory()->create();
     $courseB = Course::factory()->create();
@@ -230,8 +192,11 @@ test('admin can update and delete schedule slot', function () {
     /** @var TestCase $this */
     $admin = createApprovedAdmin();
 
-    $teacher = User::factory()->create(['approved_at' => now()]);
-    $teacher->assignRole('teacher');
+    $teacher = Teacher::create([
+        'name' => 'Teacher',
+        'email' => 't@teacher.com',
+        'status' => 'active',
+    ]);
     $course = Course::factory()->create();
     $group = CourseClass::factory()->create([
         'course_id' => $course->id,

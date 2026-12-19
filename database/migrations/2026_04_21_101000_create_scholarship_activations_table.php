@@ -10,16 +10,15 @@ return new class extends Migration
     {
         Schema::create('scholarship_activations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('parent_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('student_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
             $table->string('offer_key', 80);
             $table->unsignedTinyInteger('discount_percent');
             $table->timestamp('activated_at');
             $table->json('meta')->nullable();
             $table->timestamps();
 
-            $table->unique(['parent_id', 'offer_key', 'student_id'], 'scholarship_activation_unique');
-            $table->index(['parent_id', 'activated_at']);
+            $table->unique(['student_id', 'offer_key'], 'scholarship_activation_unique');
+            $table->index(['student_id', 'activated_at']);
         });
     }
 

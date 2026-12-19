@@ -5,6 +5,9 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/app/backups_monthly_*
 /vendor
 .env
 .env.backup
@@ -28,3 +31,12 @@ yarn-error.log
 AGENTS.md
 boost.json
 
+# Données réelles, exports, sauvegardes & packs de déploiement (confidentialité stricte)
+/database/seeders/SchoolRealDataSeeder.php
+/database/seeders/data/
+*.sql
+/backups/
+*.zip
+habiba_school_pack*
+habiba_school_patch*
+toArray())

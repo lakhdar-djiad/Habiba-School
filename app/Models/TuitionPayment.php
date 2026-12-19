@@ -12,13 +12,14 @@ class TuitionPayment extends Model
 
     protected $fillable = [
         'student_id',
-        'parent_id',
+        'class_id',
         'recorded_by',
         'amount',
         'paid_on',
         'method',
         'reference',
         'notes',
+        'sessions_purchased',
     ];
 
     protected function casts(): array
@@ -26,17 +27,18 @@ class TuitionPayment extends Model
         return [
             'amount' => 'integer',
             'paid_on' => 'date',
+            'sessions_purchased' => 'integer',
         ];
     }
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'student_id');
+        return $this->belongsTo(Student::class, 'student_id');
     }
-
-    public function parent(): BelongsTo
+    
+    public function courseClass(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'parent_id');
+        return $this->belongsTo(CourseClass::class, 'class_id');
     }
 
     public function recorder(): BelongsTo

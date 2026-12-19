@@ -3,10 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
-use App\Models\LanguageProgram;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -16,7 +15,6 @@ class AdminCourseController extends Controller
     public function index(): View
     {
         $courses = Course::query()
-            ->with('program:id,name')
             ->withCount('classes')
             ->orderBy('name')
             ->get();
@@ -32,7 +30,6 @@ class AdminCourseController extends Controller
             'totalClasses' => $totalClasses,
             'totalTuition' => $totalTuition,
             'avgCoursePrice' => $avgCoursePrice,
-            'programs' => LanguageProgram::query()->ordered()->get(['id', 'name', 'code']),
         ]);
     }
 
@@ -41,21 +38,24 @@ class AdminCourseController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'price' => ['required', 'integer', 'min:1', 'max:100000000'],
-            'program_id' => ['nullable', 'integer', Rule::exists('language_programs', 'id')],
+            'price_per_session' => ['nullable', 'integer', 'min:1', 'max:100000000'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $price = (int) $validated['price'];
+        $pricePerSession = isset($validated['price_per_session']) ? (int) $validated['price_per_session'] : $price;
 
         Course::query()->create([
             'name' => $validated['name'],
             'code' => $this->generateCourseCode($validated['name']),
-            'price' => (int) $validated['price'],
-            'program_id' => isset($validated['program_id']) ? (int) $validated['program_id'] : null,
+            'price' => $price,
+            'price_per_session' => $pricePerSession,
             'description' => $validated['description'] ?? null,
         ]);
 
         return redirect()
             ->route('admin.courses.index')
-            ->with('success', 'Course created successfully.');
+            ->with('success', __('Cours créé avec succès.'));
     }
 
     public function update(Request $request, Course $course): RedirectResponse
@@ -63,44 +63,58 @@ class AdminCourseController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'price' => ['required', 'integer', 'min:1', 'max:100000000'],
-            'program_id' => ['nullable', 'integer', Rule::exists('language_programs', 'id')],
+            'price_per_session' => ['nullable', 'integer', 'min:1', 'max:100000000'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $price = (int) $validated['price'];
+        $pricePerSession = isset($validated['price_per_session']) ? (int) $validated['price_per_session'] : $price;
+
         $course->update([
             'name' => $validated['name'],
-            'price' => (int) $validated['price'],
-            'program_id' => isset($validated['program_id']) ? (int) $validated['program_id'] : null,
+            'price' => $price,
+            'price_per_session' => $pricePerSession,
             'description' => $validated['description'] ?? null,
         ]);
 
         return redirect()
             ->route('admin.courses.index')
-            ->with('success', 'Course updated successfully.');
+            ->with('success', __('Cours mis à jour avec succès.'));
     }
 
     public function destroy(Course $course): RedirectResponse
     {
-        if ($course->classes()->exists()) {
+        // classes.course_id est en ON DELETE CASCADE : supprimer le cours effacerait silencieusement
+        // ses groupes, emplois du temps, inscriptions et présences. On bloque donc explicitement.
+        $classesCount = $course->classes()->count();
+
+        if ($classesCount > 0) {
             return redirect()
                 ->route('admin.courses.index')
-                ->with('error', 'Cannot delete course with existing classes/schedules.');
+                ->with('error', __('Impossible de supprimer ce cours : il est encore utilisé par :count groupe(s). Supprimez ou réaffectez d\'abord ces groupes.', ['count' => $classesCount]));
         }
 
-        if (
-            User::query()->where('requested_course_id', $course->id)->exists()
-            || $course->studentTuitions()->exists()
-        ) {
+        // student_tuitions.course_id est en ON DELETE RESTRICT (données financières des élèves).
+        $tuitionsCount = $course->studentTuitions()->count();
+
+        if ($tuitionsCount > 0) {
             return redirect()
                 ->route('admin.courses.index')
-                ->with('error', 'Cannot delete course linked to pending or approved student registrations.');
+                ->with('error', __('Impossible de supprimer ce cours : il est lié à la scolarité de :count élève(s).', ['count' => $tuitionsCount]));
         }
 
-        $course->delete();
+        DB::transaction(function () use ($course): void {
+            // La colonne requested_course_id se trouve sur la table students (et non users).
+            // Sa contrainte est en ON DELETE SET NULL : on libère explicitement le « cours demandé »
+            // des élèves concernés, sans toucher à leurs fiches.
+            $course->requestingStudents()->update(['requested_course_id' => null]);
+
+            $course->delete();
+        });
 
         return redirect()
             ->route('admin.courses.index')
-            ->with('success', 'Course deleted successfully.');
+            ->with('success', __('Cours supprimé avec succès.'));
     }
 
     private function generateCourseCode(string $name): string

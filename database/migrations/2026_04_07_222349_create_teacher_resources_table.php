@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('teacher_resources', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('teacher_id')->constrained('teachers')->cascadeOnDelete();
             $table->foreignId('class_id')->constrained('classes')->cascadeOnDelete();
             $table->string('category');
             $table->string('name');
@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('mime_type')->nullable();
             $table->unsignedBigInteger('file_size');
             $table->unsignedInteger('download_count')->default(0);
+            $table->dateTime('deadline')->nullable();
             $table->timestamps();
 
             $table->index(['teacher_id', 'class_id']);

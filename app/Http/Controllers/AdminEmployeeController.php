@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\CourseClass;
-use App\Models\Message;
-use App\Models\User;
+use App\Models\Teacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -18,22 +16,7 @@ class AdminEmployeeController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
 
-        $secretaries = User::query()
-            ->role('secretary')
-            ->whereNotNull('approved_at')
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($innerQuery) use ($search): void {
-                    $innerQuery
-                        ->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('email', 'like', '%'.$search.'%');
-                });
-            })
-            ->orderBy('name')
-            ->get(['id', 'name', 'email', 'phone', 'created_at']);
-
-        $teachers = User::query()
-            ->role('teacher')
-            ->whereNotNull('approved_at')
+        $teachers = Teacher::query()
             ->with([
                 'taughtClasses:id,teacher_id,course_id',
                 'taughtClasses.course:id,name',
@@ -47,7 +30,7 @@ class AdminEmployeeController extends Controller
                 });
             })
             ->orderBy('name')
-            ->get(['id', 'name', 'email', 'phone', 'preferred_language', 'bio', 'created_at']);
+            ->get();
 
         $teacherLanguageMap = [];
         $allLanguages = collect();
@@ -58,151 +41,53 @@ class AdminEmployeeController extends Controller
             $allLanguages = $allLanguages->merge($tags);
         }
 
-        $activeSecretaries = $secretaries->count();
         $activeTeachers = $teachers->count();
 
         return view('admin.employees', [
             'search' => $search,
-            'secretaries' => $secretaries,
             'teachers' => $teachers,
             'teacherLanguageMap' => $teacherLanguageMap,
             'languageOptions' => ['english', 'french', 'spanish', 'german', 'arabic', 'italian', 'mandarin', 'turkish'],
-            'totalActiveStaff' => $activeSecretaries + $activeTeachers,
-            'activeSecretaries' => $activeSecretaries,
+            'totalActiveStaff' => $activeTeachers,
             'activeTeachers' => $activeTeachers,
             'activeLanguages' => $allLanguages->unique()->count(),
         ]);
-    }
-
-    public function storeSecretary(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:25'],
-            'password' => ['required', 'string', 'min:8', 'max:255'],
-        ]);
-
-        $secretary = User::query()->create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'password' => Hash::make($validated['password']),
-            'requested_role' => 'secretary',
-            'approved_at' => now(),
-            'approved_by' => $request->user()->id,
-            'rejected_at' => null,
-            'rejected_by' => null,
-            'rejection_reason' => null,
-        ]);
-
-        $secretary->syncRoles(['secretary']);
-
-        return redirect()
-            ->route('admin.employees.index')
-            ->with('success', 'Secretary account created successfully.');
-    }
-
-    public function updateSecretary(Request $request, User $secretary): RedirectResponse
-    {
-        $this->ensureStaffRole($secretary, 'secretary');
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($secretary->id)],
-            'phone' => ['nullable', 'string', 'max:25'],
-        ]);
-
-        $secretary->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'requested_role' => 'secretary',
-        ]);
-
-        return redirect()
-            ->route('admin.employees.index')
-            ->with('success', 'Secretary account updated successfully.');
-    }
-
-    public function destroySecretary(Request $request, User $secretary): RedirectResponse
-    {
-        $this->ensureStaffRole($secretary, 'secretary');
-
-        if ((int) $request->user()->id === (int) $secretary->id) {
-            return redirect()
-                ->route('admin.employees.index')
-                ->withErrors(['secretary' => 'You cannot delete your own account.']);
-        }
-
-        if (Schema::hasTable('tuition_payments') && $secretary->tuitionPaymentsRecorded()->exists()) {
-            return redirect()
-                ->route('admin.employees.index')
-                ->withErrors(['secretary' => 'Cannot delete secretary who recorded payment history.']);
-        }
-
-        if (Schema::hasTable('messages')) {
-            $hasMessages = Message::query()
-                ->where('sender_id', $secretary->id)
-                ->orWhere('receiver_id', $secretary->id)
-                ->exists();
-
-            if ($hasMessages) {
-                return redirect()
-                    ->route('admin.employees.index')
-                    ->withErrors(['secretary' => 'Cannot delete secretary with message history.']);
-            }
-        }
-
-        $secretary->delete();
-
-        return redirect()
-            ->route('admin.employees.index')
-            ->with('success', 'Secretary account deleted successfully.');
     }
 
     public function storeTeacher(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:teachers,email'],
             'phone' => ['nullable', 'string', 'max:25'],
             'preferred_language' => ['nullable', Rule::in($this->allowedLanguages())],
-            'password' => ['required', 'string', 'min:8', 'max:255'],
+            'commission_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
             'bio' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $teacher = User::query()->create([
+        Teacher::query()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'preferred_language' => $validated['preferred_language'] ?? null,
+            'commission_percentage' => isset($validated['commission_percentage']) ? (int) $validated['commission_percentage'] : 50,
             'bio' => $validated['bio'] ?? null,
-            'password' => Hash::make($validated['password']),
-            'requested_role' => 'teacher',
-            'approved_at' => now(),
-            'approved_by' => $request->user()->id,
-            'rejected_at' => null,
-            'rejected_by' => null,
-            'rejection_reason' => null,
+            'status' => 'active',
         ]);
-
-        $teacher->syncRoles(['teacher']);
 
         return redirect()
             ->route('admin.employees.index')
-            ->with('success', 'Teacher account created successfully.');
+            ->with('success', 'Compte enseignant créé avec succès.');
     }
 
-    public function updateTeacher(Request $request, User $teacher): RedirectResponse
+    public function updateTeacher(Request $request, Teacher $teacher): RedirectResponse
     {
-        $this->ensureStaffRole($teacher, 'teacher');
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($teacher->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('teachers', 'email')->ignore($teacher->id)],
             'phone' => ['nullable', 'string', 'max:25'],
             'preferred_language' => ['nullable', Rule::in($this->allowedLanguages())],
+            'commission_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
             'bio' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -211,78 +96,108 @@ class AdminEmployeeController extends Controller
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'preferred_language' => $validated['preferred_language'] ?? null,
+            'commission_percentage' => isset($validated['commission_percentage']) ? (int) $validated['commission_percentage'] : 50,
             'bio' => $validated['bio'] ?? null,
-            'requested_role' => 'teacher',
         ]);
 
         return redirect()
             ->route('admin.employees.index')
-            ->with('success', 'Teacher account updated successfully.');
+            ->with('success', 'Compte enseignant mis à jour avec succès.');
     }
 
-    public function assignTeacherLanguage(Request $request, User $teacher): RedirectResponse
+    public function destroyTeacher(Request $request, Teacher $teacher): RedirectResponse
     {
-        $this->ensureStaffRole($teacher, 'teacher');
+        $groupsCount = CourseClass::query()->where('teacher_id', $teacher->id)->count();
 
-        $validated = $request->validate([
-            'preferred_language' => ['required', Rule::in($this->allowedLanguages())],
-        ]);
+        if ($groupsCount > 0) {
+            return redirect()
+                ->route('admin.employees.index')
+                ->with('error', __('Impossible de supprimer cet enseignant : il est encore assigné à :count groupe(s). Réaffectez d\'abord ces groupes.', ['count' => $groupsCount]));
+        }
 
-        $teacher->update([
-            'preferred_language' => $validated['preferred_language'],
-        ]);
+        DB::transaction(function () use ($teacher): void {
+            $teacher->delete();
+        });
 
         return redirect()
             ->route('admin.employees.index')
-            ->with('success', 'Teacher language assignment updated successfully.');
+            ->with('success', __('Compte enseignant supprimé avec succès.'));
     }
 
-    public function destroyTeacher(Request $request, User $teacher): RedirectResponse
+    public function showTeacher(Teacher $teacher): View
     {
-        $this->ensureStaffRole($teacher, 'teacher');
+        $financials = $teacher->calculateFinancials();
+        $taughtClasses = CourseClass::with(['course', 'students'])->where('teacher_id', $teacher->id)->get();
 
-        if ((int) $request->user()->id === (int) $teacher->id) {
-            return redirect()
-                ->route('admin.employees.index')
-                ->withErrors(['teacher' => 'You cannot delete your own account.']);
-        }
+        $classIds = $taughtClasses->pluck('id');
+        $sessionHistory = DB::table('attendance_records')
+            ->join('classes', 'classes.id', '=', 'attendance_records.class_id')
+            ->leftJoin('courses', 'courses.id', '=', 'classes.course_id')
+            ->whereIn('attendance_records.class_id', $classIds)
+            ->where('attendance_records.status', 'present')
+            ->select(
+                'attendance_records.date',
+                'attendance_records.class_id',
+                'courses.name as course_name',
+                'courses.price_per_session',
+                DB::raw('count(*) as present_count')
+            )
+            ->groupBy('attendance_records.date', 'attendance_records.class_id', 'courses.name', 'courses.price_per_session')
+            ->orderBy('attendance_records.date', 'desc')
+            ->get();
 
-        if (CourseClass::query()->where('teacher_id', $teacher->id)->exists()) {
-            return redirect()
-                ->route('admin.employees.index')
-                ->withErrors(['teacher' => 'Cannot delete teacher assigned to groups.']);
-        }
+        $employeePayments = \App\Models\EmployeePayment::where('employee_id', $teacher->id)
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-        if ($teacher->teacherResources()->exists()) {
-            return redirect()
-                ->route('admin.employees.index')
-                ->withErrors(['teacher' => 'Cannot delete teacher with uploaded resources.']);
-        }
+        return view('admin.teachers.show', [
+            'teacher' => $teacher,
+            'financials' => $financials,
+            'taughtClasses' => $taughtClasses,
+            'sessionHistory' => $sessionHistory,
+            'employeePayments' => $employeePayments,
+        ]);
+    }
 
-        if (Schema::hasTable('messages')) {
-            $hasMessages = Message::query()
-                ->where('sender_id', $teacher->id)
-                ->orWhere('receiver_id', $teacher->id)
-                ->exists();
+    public function printTeacher(Teacher $teacher): View
+    {
+        $financials = $teacher->calculateFinancials();
+        $taughtClasses = CourseClass::with(['course', 'students'])->where('teacher_id', $teacher->id)->get();
 
-            if ($hasMessages) {
-                return redirect()
-                    ->route('admin.employees.index')
-                    ->withErrors(['teacher' => 'Cannot delete teacher with message history.']);
-            }
-        }
+        $classIds = $taughtClasses->pluck('id');
+        $sessionHistory = DB::table('attendance_records')
+            ->join('classes', 'classes.id', '=', 'attendance_records.class_id')
+            ->leftJoin('courses', 'courses.id', '=', 'classes.course_id')
+            ->whereIn('attendance_records.class_id', $classIds)
+            ->where('attendance_records.status', 'present')
+            ->select(
+                'attendance_records.date',
+                'attendance_records.class_id',
+                'courses.name as course_name',
+                'courses.price_per_session',
+                DB::raw('count(*) as present_count')
+            )
+            ->groupBy('attendance_records.date', 'attendance_records.class_id', 'courses.name', 'courses.price_per_session')
+            ->orderBy('attendance_records.date', 'desc')
+            ->get();
 
-        $teacher->delete();
+        $employeePayments = \App\Models\EmployeePayment::where('employee_id', $teacher->id)
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-        return redirect()
-            ->route('admin.employees.index')
-            ->with('success', 'Teacher account deleted successfully.');
+        return view('admin.teachers.print-a4', [
+            'teacher' => $teacher,
+            'financials' => $financials,
+            'taughtClasses' => $taughtClasses,
+            'sessionHistory' => $sessionHistory,
+            'employeePayments' => $employeePayments,
+        ]);
     }
 
     /**
      * @return list<string>
      */
-    private function teacherLanguageTags(User $teacher): array
+    private function teacherLanguageTags(Teacher $teacher): array
     {
         $tags = collect();
 
@@ -325,11 +240,5 @@ class AdminEmployeeController extends Controller
     private function allowedLanguages(): array
     {
         return ['english', 'french', 'spanish', 'german', 'arabic', 'italian', 'mandarin', 'turkish'];
-    }
-
-    private function ensureStaffRole(User $user, string $role): void
-    {
-        $user->loadMissing('roles');
-        abort_unless($user->hasRole($role), 404);
     }
 }

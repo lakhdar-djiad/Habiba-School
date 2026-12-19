@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('student_tuitions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('student_id')->unique()->constrained('users')->cascadeOnDelete();
+            $table->foreignId('student_id')->unique()->constrained('students')->cascadeOnDelete();
             $table->foreignId('course_id')->constrained('courses')->restrictOnDelete();
             $table->unsignedInteger('course_price');
             $table->timestamps();

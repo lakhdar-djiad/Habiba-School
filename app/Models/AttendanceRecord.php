@@ -10,16 +10,11 @@ class AttendanceRecord extends Model
 {
     use HasFactory;
 
-    /**
-     * @var list<string>
-     */
     protected $fillable = [
         'class_id',
         'student_id',
-        'attendance_date',
+        'date',
         'status',
-        'grade',
-        'feedback',
     ];
 
     /**
@@ -28,8 +23,7 @@ class AttendanceRecord extends Model
     protected function casts(): array
     {
         return [
-            'attendance_date' => 'date',
-            'grade' => 'integer',
+            'date' => 'date',
         ];
     }
 
@@ -40,6 +34,6 @@ class AttendanceRecord extends Model
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'student_id');
+        return $this->belongsTo(Student::class, 'student_id');
     }
 }

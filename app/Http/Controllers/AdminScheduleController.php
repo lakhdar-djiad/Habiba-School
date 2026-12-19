@@ -25,7 +25,7 @@ class AdminScheduleController extends Controller
         $classId = (int) $request->query('class_id', 0);
         $roomId = (int) $request->query('room_id', 0);
 
-        $validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        $validDays = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
         if (! in_array($day, $validDays, true)) {
             $day = '';
         }
@@ -44,18 +44,18 @@ class AdminScheduleController extends Controller
             });
 
         $schedules = $query
-            ->orderByRaw("CASE day_of_week WHEN 'monday' THEN 1 WHEN 'tuesday' THEN 2 WHEN 'wednesday' THEN 3 WHEN 'thursday' THEN 4 WHEN 'friday' THEN 5 WHEN 'saturday' THEN 6 WHEN 'sunday' THEN 7 END")
+            ->orderByRaw("CASE day_of_week WHEN 'saturday' THEN 1 WHEN 'sunday' THEN 2 WHEN 'monday' THEN 3 WHEN 'tuesday' THEN 4 WHEN 'wednesday' THEN 5 WHEN 'thursday' THEN 6 WHEN 'friday' THEN 7 END")
             ->orderBy('start_time')
             ->paginate(20)
             ->withQueryString();
 
         return view('admin.schedule', [
             'schedules' => $schedules,
-            'teachers' => User::query()->role('teacher')->orderBy('name')->get(['id', 'name']),
+            'teachers' => \App\Models\Teacher::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'groups' => CourseClass::query()
                 ->with(['course:id,name,code', 'teacher:id,name'])
                 ->orderBy('id')
-                ->get(['id', 'course_id', 'teacher_id', 'capacity']),
+                ->get(['id', 'name', 'course_id', 'teacher_id', 'capacity']),
             'rooms' => Room::query()->orderBy('name')->get(['id', 'name']),
             'selectedDay' => $day,
             'selectedTeacherId' => $teacherId,
@@ -72,21 +72,39 @@ class AdminScheduleController extends Controller
             ->with('teacher:id')
             ->findOrFail((int) $validated['class_id']);
 
-        $this->assertNoSchedulingConflicts($validated, $class->teacher_id !== null ? (int) $class->teacher_id : null);
+        // Si aucun champ horaire/salle n'est rempli, on ne crée pas de ligne vide inutile (aucun blocage).
+        if (
+            empty($validated['day_of_week'])
+            && empty($validated['start_time'])
+            && empty($validated['end_time'])
+            && empty($validated['room_id'])
+        ) {
+            return $this->redirectAfterScheduleStore($request)
+                ->with('success', __('Aucun créneau horaire défini : le groupe reste accessible sans horaire fixe.'));
+        }
 
         $schedule = Schedule::query()->create([
             'class_id' => $class->id,
-            'room_id' => $validated['room_id'],
-            'day_of_week' => $validated['day_of_week'],
-            'start_time' => $validated['start_time'],
-            'end_time' => $validated['end_time'],
+            'room_id' => $validated['room_id'] ?? null,
+            'day_of_week' => $validated['day_of_week'] ?? null,
+            'start_time' => $validated['start_time'] ?? null,
+            'end_time' => $validated['end_time'] ?? null,
         ]);
 
         $this->roleNotificationService->notifyScheduleChanged($schedule, $request->user(), 'created');
 
-        return redirect()
-            ->route('admin.schedule.index')
-            ->with('success', 'Schedule slot created successfully.');
+        return $this->redirectAfterScheduleStore($request)
+            ->with('success', __('Créneau horaire créé avec succès.'));
+    }
+
+    private function redirectAfterScheduleStore(Request $request): RedirectResponse
+    {
+        $referer = (string) $request->headers->get('referer', '');
+        if ($referer !== '' && str_contains($referer, '/groups')) {
+            return redirect()->back();
+        }
+
+        return redirect()->route('admin.schedule.index');
     }
 
     public function update(Request $request, Schedule $schedule): RedirectResponse
@@ -97,25 +115,19 @@ class AdminScheduleController extends Controller
             ->with('teacher:id')
             ->findOrFail((int) $validated['class_id']);
 
-        $this->assertNoSchedulingConflicts(
-            $validated,
-            $class->teacher_id !== null ? (int) $class->teacher_id : null,
-            $schedule->id
-        );
-
         $schedule->update([
             'class_id' => $class->id,
-            'room_id' => $validated['room_id'],
-            'day_of_week' => $validated['day_of_week'],
-            'start_time' => $validated['start_time'],
-            'end_time' => $validated['end_time'],
+            'room_id' => $validated['room_id'] ?? null,
+            'day_of_week' => $validated['day_of_week'] ?? null,
+            'start_time' => $validated['start_time'] ?? null,
+            'end_time' => $validated['end_time'] ?? null,
         ]);
 
         $this->roleNotificationService->notifyScheduleChanged($schedule->refresh(), $request->user(), 'updated');
 
         return redirect()
             ->route('admin.schedule.index')
-            ->with('success', 'Schedule slot updated successfully.');
+            ->with('success', __('Créneau horaire modifié avec succès.'));
     }
 
     public function destroy(Request $request, Schedule $schedule): RedirectResponse
@@ -126,7 +138,7 @@ class AdminScheduleController extends Controller
 
         return redirect()
             ->route('admin.schedule.index')
-            ->with('success', 'Schedule slot deleted successfully.');
+            ->with('success', 'Créneau horaire supprimé avec succès.');
     }
 
     /**
@@ -134,63 +146,44 @@ class AdminScheduleController extends Controller
      */
     private function validateSchedulePayload(Request $request): array
     {
+        $dayMap = [
+            'lundi' => 'monday',
+            'mardi' => 'tuesday',
+            'mercredi' => 'wednesday',
+            'jeudi' => 'thursday',
+            'vendredi' => 'friday',
+            'samedi' => 'saturday',
+            'dimanche' => 'sunday',
+        ];
+
+        if ($request->has('day_of_week')) {
+            $inputDay = strtolower(trim((string) $request->input('day_of_week')));
+            if ($inputDay === '') {
+                $request->merge(['day_of_week' => null]);
+            } elseif (isset($dayMap[$inputDay])) {
+                $request->merge(['day_of_week' => $dayMap[$inputDay]]);
+            } else {
+                $request->merge(['day_of_week' => $inputDay]);
+            }
+        }
+
+        foreach (['start_time', 'end_time', 'room_id'] as $optField) {
+            if ($request->has($optField) && trim((string) $request->input($optField)) === '') {
+                $request->merge([$optField => null]);
+            }
+        }
+
+        $endTimeRules = ['nullable', 'date_format:H:i'];
+        if ($request->filled('start_time') && $request->filled('end_time')) {
+            $endTimeRules[] = 'after:start_time';
+        }
+
         return $request->validate([
             'class_id' => ['required', 'integer', 'exists:classes,id'],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
-            'day_of_week' => ['required', 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'day_of_week' => ['nullable', 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => $endTimeRules,
         ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function assertNoSchedulingConflicts(array $payload, ?int $teacherId = null, ?int $ignoreScheduleId = null): void
-    {
-        $baseConflictQuery = Schedule::query()
-            ->where('day_of_week', $payload['day_of_week'])
-            ->where('start_time', '<', $payload['end_time'])
-            ->where('end_time', '>', $payload['start_time']);
-
-        if ($ignoreScheduleId !== null) {
-            $baseConflictQuery->where('id', '!=', $ignoreScheduleId);
-        }
-
-        if (! empty($payload['room_id'])) {
-            $roomConflict = (clone $baseConflictQuery)
-                ->where('room_id', $payload['room_id'])
-                ->exists();
-
-            if ($roomConflict) {
-                throw ValidationException::withMessages([
-                    'room_id' => 'Room is already booked for this time range.',
-                ]);
-            }
-        }
-
-        $classConflict = (clone $baseConflictQuery)
-            ->where('class_id', (int) $payload['class_id'])
-            ->exists();
-
-        if ($classConflict) {
-            throw ValidationException::withMessages([
-                'class_id' => 'This group already has a schedule in this time range.',
-            ]);
-        }
-
-        if ($teacherId !== null) {
-            $teacherConflict = (clone $baseConflictQuery)
-                ->whereHas('class', function ($query) use ($teacherId): void {
-                    $query->where('teacher_id', $teacherId);
-                })
-                ->exists();
-
-            if ($teacherConflict) {
-                throw ValidationException::withMessages([
-                    'class_id' => 'Selected group teacher is already booked for this time range.',
-                ]);
-            }
-        }
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\TuitionPayment;
-use App\Models\User;
+use App\Models\Student;
 
 class PaymentReceiptPdf
 {
@@ -13,10 +13,7 @@ class PaymentReceiptPdf
 
     private const PAGE_MARGIN = 16;
 
-    /**
-     * @param  array<string, mixed>  $financialSummary
-     */
-    public function render(User $student, TuitionPayment $payment, array $financialSummary): string
+    public function render(\App\Models\Student $student, TuitionPayment $payment, array $financialSummary): string
     {
         $reference = $payment->reference ?: 'PAY-'.str_pad((string) $payment->id, 6, '0', STR_PAD_LEFT);
         $discountPercent = (int) ($financialSummary['scholarshipDiscount'] ?? 0);

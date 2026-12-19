@@ -20,7 +20,6 @@ class ParentDashboardLinkedChildrenSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             RoomSeeder::class,
-            LanguageProgramSeeder::class,
         ]);
 
         $admin = User::query()->firstOrCreate(

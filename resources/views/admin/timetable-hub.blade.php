@@ -1,12 +1,12 @@
-<x-layouts.admin :title="__('Admin Timetable Hub')" :user="auth()->user()" :current-route="'admin.schedule.index'">
-    <div class="mx-auto w-full max-w-7xl space-y-6">
+<x-layouts.admin :title="__('Hub Horaires & Emplois du Temps')" :user="auth()->user()" :current-route="'admin.schedule.index'" :hide-sidebar="true">
+    <div class="mx-auto w-full max-w-full px-2 lg:px-6 space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h1 class="text-3xl font-extrabold tracking-tight md:text-4xl" style="color: #181D19; letter-spacing: -0.9px;">
-                    Timetable Hub
+                    Hub Horaires
                 </h1>
                 <p class="mt-2 text-base" style="color: #3F4941;">
-                    Switch between teacher, student, classes, and room timetables from one workspace.
+                    Consultez l'emploi du temps par salle, groupe, enseignant ou étudiant depuis un espace unique.
                 </p>
             </div>
 
@@ -15,17 +15,17 @@
                 class="inline-flex items-center rounded-xl border px-4 py-2 text-sm font-semibold transition hover:bg-gray-50"
                 style="border-color: #D1D5DB; color: #1A1B22;"
             >
-                Back to Manage Schedule
+                Retour aux Emplois du Temps
             </a>
         </div>
 
         <section class="rounded-3xl border p-5" style="background: #FFFFFF; border-color: #F1F5F9;">
             @php
                 $modes = [
-                    'rooms' => 'Rooms Timetable',
-                    'classes' => 'Classes Timetable',
-                    'teacher' => 'Teacher Timetable',
-                    'student' => 'Student Timetable',
+                    'rooms' => 'Planning Salles',
+                    'classes' => 'Planning Groupes',
+                    'teacher' => 'Planning Enseignants',
+                    'student' => 'Planning Étudiants',
                 ];
             @endphp
 
@@ -57,7 +57,7 @@
                 <div class="grid gap-4 md:grid-cols-4">
                     @if($mode === 'teacher')
                         <div>
-                            <label for="teacher_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Teacher</label>
+                            <label for="teacher_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">{{ __('Enseignant') }}</label>
                             <select id="teacher_id" name="teacher_id" class="w-full rounded-xl border px-3 py-2 text-sm" style="border-color: #D1D5DB; color: #1A1B22; background: #fff;">
                                 @foreach($teachers as $teacher)
                                     <option value="{{ $teacher->id }}" @selected((int) $selectedTeacherId === (int) $teacher->id)>{{ $teacher->name }}</option>
@@ -66,9 +66,9 @@
                         </div>
                     @elseif($mode === 'student')
                         <div>
-                            <label for="student_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Student</label>
+                            <label for="student_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Étudiant</label>
                             <select id="student_id" name="student_id" class="w-full rounded-xl border px-3 py-2 text-sm" style="border-color: #D1D5DB; color: #1A1B22; background: #fff;">
-                                <option value="">Select Student</option>
+                                <option value="">Sélectionner un étudiant</option>
                                 @foreach($students as $student)
                                     <option value="{{ $student->id }}" @selected((int) $selectedStudentId === (int) $student->id)>{{ $student->name }}</option>
                                 @endforeach
@@ -76,21 +76,21 @@
                         </div>
                     @elseif($mode === 'classes')
                         <div>
-                            <label for="class_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Class / Course Group</label>
+                            <label for="class_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Groupe / Cours</label>
                             <select id="class_id" name="class_id" class="w-full rounded-xl border px-3 py-2 text-sm" style="border-color: #D1D5DB; color: #1A1B22; background: #fff;">
-                                <option value="">Select Class</option>
+                                <option value="">{{ __('Sélectionner un groupe') }}</option>
                                 @foreach($classes as $class)
                                     <option value="{{ $class->id }}" @selected((int) $selectedClassId === (int) $class->id)>
-                                        {{ $class->course?->name ?? 'Course' }} - Group #{{ $class->id }}
+                                        {{ $class->display_name }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
                     @else
                         <div>
-                            <label for="room_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Room</label>
+                            <label for="room_id" class="mb-1 block text-xs font-semibold" style="color: #3F4941;">Salle</label>
                             <select id="room_id" name="room_id" class="w-full rounded-xl border px-3 py-2 text-sm" style="border-color: #D1D5DB; color: #1A1B22; background: #fff;">
-                                <option value="">All Rooms</option>
+                                <option value="">Toutes les salles</option>
                                 @foreach($rooms as $room)
                                     <option value="{{ $room->id }}" @selected((int) $selectedRoomId === (int) $room->id)>{{ $room->name }}</option>
                                 @endforeach
@@ -100,10 +100,10 @@
 
                     <div class="flex items-end gap-2">
                         <button type="submit" class="rounded-xl px-4 py-2 text-sm font-semibold text-white" style="background: #2D8C5E;">
-                            Apply
+                            {{ __('Appliquer') }}
                         </button>
                         <a href="{{ route('admin.schedule.timetable-hub', ['mode' => $mode]) }}" class="rounded-xl border px-4 py-2 text-sm font-semibold" style="border-color: #D1D5DB; color: #3F4941;">
-                            Reset
+                            {{ __('Réinitialiser') }}
                         </a>
                     </div>
                 </div>
@@ -112,74 +112,80 @@
 
         <section class="rounded-3xl border p-5" style="background: #FFFFFF; border-color: #F1F5F9;">
             <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-xl font-bold" style="color: #181D19;">Timetable</h2>
-                <p class="text-sm font-semibold" style="color: #64748B;">{{ $totalSchedules }} schedule item(s)</p>
+                <h2 class="text-xl font-bold" style="color: #181D19;">Emploi du Temps</h2>
+                <p class="text-sm font-semibold" style="color: #64748B;">{{ $totalSchedules }} créneau(x)</p>
             </div>
 
             @if($mode === 'student' && $selectedStudentId === null)
                 <div class="mb-4 rounded-xl border px-4 py-3 text-sm font-semibold" style="background-color: #FEFCE8; border-color: #FDE68A; color: #92400E;">
-                    Select a student to display timetable.
+                    Sélectionnez un étudiant pour afficher son emploi du temps.
                 </div>
             @endif
 
             @if($mode === 'teacher' && $selectedTeacherId === null)
                 <div class="mb-4 rounded-xl border px-4 py-3 text-sm font-semibold" style="background-color: #FEFCE8; border-color: #FDE68A; color: #92400E;">
-                    Select a teacher to display timetable.
+                    Sélectionnez un enseignant pour afficher son emploi du temps.
                 </div>
             @endif
 
             @if($mode === 'classes' && $selectedClassId === null)
                 <div class="mb-4 rounded-xl border px-4 py-3 text-sm font-semibold" style="background-color: #FEFCE8; border-color: #FDE68A; color: #92400E;">
-                    Select a class to display timetable.
+                    Sélectionnez un groupe pour afficher son emploi du temps.
                 </div>
             @endif
 
             @if(collect($timeSlots)->isEmpty())
                 <div class="rounded-xl border px-4 py-3 text-sm font-semibold" style="background-color: #FEFCE8; border-color: #FDE68A; color: #92400E;">
-                    No timetable records for the selected filters.
+                    Aucun créneau horaire correspondant aux filtres sélectionnés.
                 </div>
             @else
-                <div class="overflow-x-auto rounded-2xl border" style="border-color: #E2E8F0;">
-                    <table class="w-full min-w-[940px] text-sm">
-                        <thead style="background-color: #F8FAFC;">
-                            <tr>
-                                <th class="border-b px-3 py-3 text-left font-semibold" style="border-color: #E2E8F0; color: #64748B; width: 140px;">Time</th>
+                <div class="overflow-x-auto rounded-2xl border border-zinc-200 bg-white shadow-sm">
+                    <table class="w-full text-sm border-collapse table-fixed">
+                        <thead>
+                            <tr class="bg-zinc-50 border-b border-zinc-200">
+                                <th class="py-3 text-center font-bold text-zinc-500 uppercase text-xs tracking-wider border-r border-zinc-200 w-20 sm:w-24">
+                                    {{ __('Horaire') }}
+                                </th>
                                 @foreach($visibleDays as $day)
-                                    <th class="border-b px-3 py-3 text-left font-semibold" style="border-color: #E2E8F0; color: #64748B; min-width: 220px;">
-                                        {{ ucfirst($day) }}
+                                    <th class="px-1 py-3 text-center font-bold text-zinc-700 text-xs sm:text-sm border-r border-zinc-200 last:border-r-0">
+                                        {{ ['monday'=>'Lundi','tuesday'=>'Mardi','wednesday'=>'Mercredi','thursday'=>'Jeudi','friday'=>'Vendredi','saturday'=>'Samedi','sunday'=>'Dimanche'][$day] ?? ucfirst($day) }}
                                     </th>
                                 @endforeach
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-zinc-100 bg-white">
                             @foreach($timeSlots as $slot)
-                                <tr>
-                                    <td class="border-b px-3 py-4 align-top font-semibold" style="border-color: #E2E8F0; color: #181D19;">
-                                        {{ \Carbon\Carbon::parse($slot['start_time'])->format('H:i') }} - {{ \Carbon\Carbon::parse($slot['end_time'])->format('H:i') }}
+                                <tr class="hover:bg-zinc-50/50 transition-colors duration-150">
+                                    <td class="px-1 py-2 sm:px-2 align-middle font-semibold text-zinc-600 text-center border-r border-zinc-200 bg-zinc-50/30 text-xs sm:text-sm">
+                                        {{ \Carbon\Carbon::parse($slot['start_time'])->format('H:i') }} <br>
+                                        <span class="text-[10px] sm:text-xs text-zinc-400 font-medium">{{ \Carbon\Carbon::parse($slot['end_time'])->format('H:i') }}</span>
                                     </td>
                                     @foreach($visibleDays as $day)
                                         @php
                                             $items = $scheduleGrid[$day][$slot['key']] ?? collect();
                                         @endphp
-                                        <td class="border-b px-3 py-3 align-top" style="border-color: #E2E8F0;">
+                                        <td class="px-1 py-1 sm:px-2 sm:py-2 align-top border-r border-zinc-200 last:border-r-0 relative group">
                                             @if($items->isEmpty())
-                                                <span class="text-xs" style="color: #94A3B8;">-</span>
+                                                <div class="h-full min-h-[40px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <span class="text-xs text-zinc-300 font-medium">+</span>
+                                                </div>
                                             @else
-                                                <div class="space-y-2">
+                                                <div class="space-y-1.5">
                                                     @foreach($items as $schedule)
-                                                        <div class="rounded-xl border px-3 py-2" style="border-color: #E2E8F0; background: #F8FAFC;">
-                                                            <p class="text-sm font-semibold" style="color: #181D19;">
-                                                                {{ $schedule->class?->course?->name ?? 'Course' }}
-                                                            </p>
-                                                            <p class="mt-1 text-xs" style="color: #3F4941;">
-                                                                Group #{{ $schedule->class_id }}
-                                                                @if($schedule->class?->teacher?->name)
-                                                                    - {{ $schedule->class->teacher->name }}
-                                                                @endif
-                                                            </p>
-                                                            <p class="mt-1 text-xs" style="color: #64748B;">
-                                                                Room: {{ $schedule->room?->name ?? 'TBA' }}
-                                                            </p>
+                                                        <div class="rounded-lg bg-emerald-50/50 border border-emerald-100 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:bg-emerald-50 transition-all duration-200 relative overflow-hidden">
+                                                            <!-- Decorative left accent line -->
+                                                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-400 rounded-l-lg"></div>
+                                                            
+                                                            <div class="pl-1.5">
+                                                                <p class="text-[11px] sm:text-xs font-bold text-emerald-900 leading-tight mb-0.5 truncate" title="{{ $schedule->class?->display_name ?? 'Cours' }}">
+                                                                    {{ $schedule->class?->display_name ?? 'Cours' }}
+                                                                </p>
+                                                                <div class="flex flex-col gap-0.5 text-[10px] sm:text-[11px] leading-tight">
+                                                                    <p class="font-medium text-emerald-600/80 truncate">
+                                                                        <span class="font-semibold text-emerald-700" title="{{ $schedule->room?->name ?? 'À définir' }}">{{ $schedule->room?->name ?? 'À définir' }}</span>
+                                                                    </p>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     @endforeach
                                                 </div>

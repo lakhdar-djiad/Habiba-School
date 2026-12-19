@@ -2,25 +2,17 @@
 
 use App\Models\Course;
 use App\Models\CourseClass;
-use App\Models\LanguageProgram;
+use App\Models\Student;
+use App\Models\StudentTuition;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
-beforeEach(function () {
-    seedAuthorizationFixtures();
-});
-
 function createAdminForCourseTests(): User
 {
-    $admin = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $admin->assignRole('admin');
-
-    return $admin;
+    return User::factory()->create();
 }
 
 test('admin can view manage courses page', function () {
@@ -30,30 +22,17 @@ test('admin can view manage courses page', function () {
     $this->actingAs($admin)
         ->get(route('admin.courses.index'))
         ->assertOk()
-        ->assertSee('Manage Courses');
+        ->assertSee('Gestion des Cours');
 });
 
 test('admin can create course with auto code', function () {
     /** @var TestCase $this */
     $admin = createAdminForCourseTests();
-    $program = LanguageProgram::query()->create([
-        'code' => 'en',
-        'locale_code' => 'EN-GB',
-        'name' => 'English',
-        'title' => 'English Mastery',
-        'description' => 'English language program.',
-        'full_description' => 'English language program full description.',
-        'flag_url' => 'https://flagcdn.com/w80/gb.png',
-        'sort_order' => 1,
-        'is_active' => true,
-        'certifications' => [],
-    ]);
 
     $this->actingAs($admin)
         ->post(route('admin.courses.store'), [
             'name' => 'English Conversation B1',
             'price' => 18000,
-            'program_id' => $program->id,
             'description' => 'Conversation-focused course.',
         ])
         ->assertRedirect(route('admin.courses.index'));
@@ -63,24 +42,11 @@ test('admin can create course with auto code', function () {
     expect($course)->not->toBeNull();
     expect((string) $course?->code)->toMatch('/^[A-Z]{3}\d{3}$/');
     expect((int) $course?->price)->toBe(18000);
-    expect($course?->program_id)->toBe($program->id);
 });
 
 test('admin can update course details', function () {
     /** @var TestCase $this */
     $admin = createAdminForCourseTests();
-    $program = LanguageProgram::query()->create([
-        'code' => 'fr',
-        'locale_code' => 'FR-FR',
-        'name' => 'French',
-        'title' => 'French Excellence',
-        'description' => 'French language program.',
-        'full_description' => 'French language program full description.',
-        'flag_url' => 'https://flagcdn.com/w80/fr.png',
-        'sort_order' => 1,
-        'is_active' => true,
-        'certifications' => [],
-    ]);
     $course = Course::factory()->create([
         'name' => 'French A1',
         'price' => 12000,
@@ -91,7 +57,6 @@ test('admin can update course details', function () {
         ->patch(route('admin.courses.update', $course), [
             'name' => 'French A1 Updated',
             'price' => 25000,
-            'program_id' => $program->id,
             'description' => 'Updated description',
         ])
         ->assertRedirect(route('admin.courses.index'));
@@ -99,7 +64,6 @@ test('admin can update course details', function () {
     $course->refresh();
     expect($course->name)->toBe('French A1 Updated');
     expect((int) $course->price)->toBe(25000);
-    expect($course->program_id)->toBe($program->id);
     expect($course->description)->toBe('Updated description');
 });
 
@@ -109,6 +73,40 @@ test('admin cannot delete course with existing classes', function () {
     $course = Course::factory()->create();
     CourseClass::factory()->create([
         'course_id' => $course->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.courses.destroy', $course))
+        ->assertRedirect(route('admin.courses.index'))
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseHas('courses', ['id' => $course->id]);
+});
+
+test('admin can delete a course chosen as requested course by a student', function () {
+    /** @var TestCase $this */
+    $admin = createAdminForCourseTests();
+    $course = Course::factory()->create();
+    $student = Student::factory()->create(['requested_course_id' => $course->id]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.courses.destroy', $course))
+        ->assertRedirect(route('admin.courses.index'))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+    $this->assertDatabaseHas('students', ['id' => $student->id, 'requested_course_id' => null]);
+});
+
+test('admin cannot delete course linked to student tuition records', function () {
+    /** @var TestCase $this */
+    $admin = createAdminForCourseTests();
+    $course = Course::factory()->create();
+    $student = Student::factory()->create();
+    StudentTuition::query()->create([
+        'student_id' => $student->id,
+        'course_id' => $course->id,
+        'course_price' => 1000,
     ]);
 
     $this->actingAs($admin)

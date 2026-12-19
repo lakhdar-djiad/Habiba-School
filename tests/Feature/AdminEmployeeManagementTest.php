@@ -2,24 +2,16 @@
 
 use App\Models\Course;
 use App\Models\CourseClass;
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
-beforeEach(function () {
-    seedAuthorizationFixtures();
-});
-
 function createApprovedAdminUser(): User
 {
-    $admin = User::factory()->create([
-        'approved_at' => now(),
-    ]);
-    $admin->assignRole('admin');
-
-    return $admin;
+    return User::factory()->create();
 }
 
 test('admin can open manage employees page', function () {
@@ -29,43 +21,10 @@ test('admin can open manage employees page', function () {
     $response = $this->actingAs($admin)->get(route('admin.employees.index'));
 
     $response->assertOk();
-    $response->assertSee('Manage employees');
-    $response->assertSee('Academic Faculty');
-    $response->assertDontSee('Add Teacher');
-    $response->assertDontSee('Add Secretary');
+    $response->assertSee('Gestion des Enseignants');
 });
 
-test('admin can create and update secretary employee', function () {
-    /** @var TestCase $this */
-    $admin = createApprovedAdminUser();
-
-    $this->actingAs($admin)
-        ->post(route('admin.employees.secretaries.store'), [
-            'name' => 'Elena Belova',
-            'email' => 'elena.secretary@example.com',
-            'phone' => '0555-100-100',
-            'password' => 'Password123!',
-        ])
-        ->assertRedirect(route('admin.employees.index'));
-
-    $secretary = User::query()->where('email', 'elena.secretary@example.com')->first();
-    expect($secretary)->not->toBeNull();
-    expect($secretary?->hasRole('secretary'))->toBeTrue();
-
-    $this->actingAs($admin)
-        ->patch(route('admin.employees.secretaries.update', $secretary), [
-            'name' => 'Elena Belova Updated',
-            'email' => 'elena.updated@example.com',
-            'phone' => '0555-200-200',
-        ])
-        ->assertRedirect(route('admin.employees.index'));
-
-    $secretary->refresh();
-    expect($secretary->name)->toBe('Elena Belova Updated');
-    expect($secretary->email)->toBe('elena.updated@example.com');
-});
-
-test('admin can manage teacher employee and assign language', function () {
+test('admin can create and update teacher', function () {
     /** @var TestCase $this */
     $admin = createApprovedAdminUser();
 
@@ -74,24 +33,40 @@ test('admin can manage teacher employee and assign language', function () {
             'name' => 'Dr Sofia Rossi',
             'email' => 'sofia.teacher@example.com',
             'phone' => '0555-300-300',
-            'preferred_language' => 'italian',
+            'preferred_language' => 'french',
             'bio' => 'Language specialist',
-            'password' => 'Password123!',
         ])
         ->assertRedirect(route('admin.employees.index'));
 
-    $teacher = User::query()->where('email', 'sofia.teacher@example.com')->first();
+    $teacher = Teacher::query()->where('email', 'sofia.teacher@example.com')->first();
     expect($teacher)->not->toBeNull();
-    expect($teacher?->hasRole('teacher'))->toBeTrue();
+    expect($teacher->preferred_language)->toBe('french');
 
     $this->actingAs($admin)
-        ->patch(route('admin.employees.teachers.assign-language', $teacher), [
-            'preferred_language' => 'french',
+        ->patch(route('admin.employees.teachers.update', $teacher), [
+            'name' => 'Dr Sofia Rossi Updated',
+            'email' => 'sofia.updated@example.com',
+            'phone' => '0555-400-400',
+            'preferred_language' => 'arabic',
+            'bio' => 'Updated bio',
         ])
         ->assertRedirect(route('admin.employees.index'));
 
     $teacher->refresh();
-    expect($teacher->preferred_language)->toBe('french');
+    expect($teacher->name)->toBe('Dr Sofia Rossi Updated');
+    expect($teacher->email)->toBe('sofia.updated@example.com');
+    expect($teacher->preferred_language)->toBe('arabic');
+});
+
+test('admin cannot delete teacher assigned to a class group', function () {
+    /** @var TestCase $this */
+    $admin = createApprovedAdminUser();
+
+    $teacher = Teacher::create([
+        'name' => 'Dr Sofia Rossi',
+        'email' => 'sofia.teacher@example.com',
+        'status' => 'active',
+    ]);
 
     $course = Course::factory()->create(['name' => 'French B1']);
     CourseClass::factory()->create([
@@ -102,5 +77,5 @@ test('admin can manage teacher employee and assign language', function () {
     $this->actingAs($admin)
         ->delete(route('admin.employees.teachers.destroy', $teacher))
         ->assertRedirect(route('admin.employees.index'))
-        ->assertSessionHasErrors('teacher');
+        ->assertSessionHas('error');
 });

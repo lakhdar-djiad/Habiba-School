@@ -13,16 +13,15 @@ return new class extends Migration
     {
         Schema::create('student_cards', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
             $table->string('card_number')->unique();
-            $table->string('blood_type', 5)->nullable();
             $table->date('valid_from');
             $table->date('valid_to');
             $table->string('academic_year', 9);
             $table->enum('status', ['active', 'inactive', 'expired', 'suspended'])->default('active');
             $table->timestamps();
 
-            $table->index(['user_id', 'status']);
+            $table->index(['student_id', 'status']);
             $table->index(['valid_from', 'valid_to']);
         });
     }
