@@ -1,445 +1,175 @@
-# Speakly / School Management System
-
-Speakly is a Laravel-based school management system designed for a language school or educational institution. It centralizes academic, administrative, financial, and communication workflows into role-based dashboards for admins, secretaries, teachers, students, and parents.
-
-The project was built as a final-year computer science project and demonstrates MVC architecture, authentication, role-based access control, database design, Blade/Tailwind interfaces, testing, and deployment preparation.
-
-## Project Overview
-
-Many small schools manage students, schedules, tuition payments, attendance, learning materials, and communication manually or across disconnected tools. This system solves that by providing one web platform where each user role only sees the tools relevant to them.
-
-The application supports:
-
-- Centralized registration and account approval.
-- Role-based access for admin, secretary, teacher, student, and parent users.
-- Language program, course, group, room, and schedule management.
-- Student enrollment, attendance, homework/resources, messages, and notifications.
-- Parent-child access so parents can follow linked children.
-- Student and parent financial views, tuition payments, scholarship/discount workflows, and employee payment tracking.
-
-## Main Features
-
-### Admin
-
-- Admin dashboard and role-scoped navigation.
-- Account approval/rejection workflow for new users.
-- Employee management for teachers and secretaries.
-- Employee payment management with teacher/secretary payment records.
-- Language program and course management.
-- Classroom and schedule management.
-- Timetable hub for administration.
-- Notification center and messaging.
-- Spatie permission-backed authorization for protected operations.
-
-### Secretary
-
-- Secretary dashboard.
-- Registration management and account operations.
-- Student payment recording and financial tracking.
-- Group/class management.
-- Teacher assignment to groups.
-- Student enrollment and removal from groups.
-- Student and teacher search endpoints for group operations.
-- Timetable browsing.
-- Publish notifications to selected audiences.
-- Messaging, notifications, settings, and secretary payment page.
-
-### Teacher
-
-- Teacher dashboard with class/resource/message information.
-- Teacher timetable.
-- Attendance and evaluation recording for assigned classes.
-- Upload and manage homework and course resources.
-- Resource download tracking.
-- Messaging and notifications.
-- Teacher "My Payments" page and PDF receipt view.
-
-### Student
-
-- Student dashboard.
-- Academic page with attendance/evaluation information.
-- Timetable and enrolled class context.
-- Learning materials page for teacher-uploaded resources/homework.
-- Financial page for eligible students.
-- Tuition payment receipt PDF route.
-- Scholarship/discount activation where eligible.
-- Messaging, notifications, profile settings, and password management.
-
-### Parent
-
-- Parent dashboard for linked children.
-- Parent financial page with child invoices, payment history, and receipts.
-- Child portal for dashboard, academic information, materials, messages, settings, password, and notifications.
-- Scholarship/discount activation for eligible children.
-- Parent-specific messaging and notification center.
-
-### Public Visitor
-
-- Public landing page showing active language programs.
-- Course/program display with registration entry point.
-- Review/testimonial display and visitor review voting.
-
-## Technology Stack
-
-### Backend
-
-- PHP `^8.2` from `composer.json`; Docker deployment uses PHP `8.4`.
-- Laravel `12`.
-- MySQL database.
-- Eloquent ORM models and relationships.
-- Blade templates and Laravel controllers.
-- Laravel validation, middleware, notifications, sessions, cache, and migrations.
-- Database-backed notifications, cache, sessions, and queue configuration.
-
-### Authentication and Authorization
-
-- Laravel Fortify for authentication, registration, password reset, email verification, and two-factor authentication.
-- Laravel Sanctum for API authentication.
-- Spatie Laravel Permission for roles and permissions.
-- Custom approval middleware that blocks unapproved accounts from protected dashboards.
-
-### Frontend
-
-- Blade views grouped by role.
-- Tailwind CSS `4`.
-- Flux UI and Livewire components for starter-kit/auth/settings UI.
-- Vite for asset bundling.
-- JavaScript entry point in `resources/js/app.js`.
-
-### Testing
-
-- Pest `4` and PHPUnit `12`.
-- Laravel feature tests and model factories.
-- Tests cover authentication, authorization, approvals, dashboards, financial pages, notifications, employee payments, secretary operations, teacher attendance/resources, timetables, messaging, deployment checks, and seeders.
-
-### Deployment
-
-- Root `Dockerfile` with multi-stage Composer and Node/Vite build.
-- `docker-entrypoint.sh` waits for the database, runs migrations, clears caches, and starts Laravel through PHP's built-in server.
-- `RAILWAY_DEPLOYMENT.md` documents Railway deployment with MySQL environment variables.
-
-## Important Packages
-
-### Composer
-
-| Package | Purpose |
-| --- | --- |
-| `laravel/framework` | Main Laravel application framework. |
-| `laravel/fortify` | Authentication backend features. |
-| `laravel/reverb` | First-party WebSocket server for live notifications. |
-| `laravel/sanctum` | API token authentication for API routes. |
-| `spatie/laravel-permission` | Role and permission management. |
-| `livewire/livewire` | Livewire support used by the starter kit/settings UI. |
-| `livewire/flux` | Flux UI Blade components. |
-| `laravel/tinker` | Local application debugging. |
-| `pestphp/pest` | Testing framework. |
-| `pestphp/pest-plugin-laravel` | Pest integration for Laravel tests. |
-| `laravel/pint` | PHP code formatting. |
-| `laravel/sail` | Local Docker development option. |
-| `laravel/pail` | Log tailing during development. |
-| `laravel/boost` | Laravel development tooling. |
-
-### npm
-
-| Package | Purpose |
-| --- | --- |
-| `vite` | Frontend asset bundling. |
-| `laravel-vite-plugin` | Laravel/Vite integration. |
-| `tailwindcss` | Utility-first CSS framework. |
-| `@tailwindcss/vite` | Tailwind CSS Vite integration. |
-| `axios` | HTTP client library available to frontend scripts. |
-| `laravel-echo` | Frontend listener for Laravel broadcast notifications. |
-| `pusher-js` | Pusher protocol client used by Laravel Echo with Reverb. |
-| `concurrently` | Runs local development processes together through Composer scripts. |
-| `autoprefixer` | CSS post-processing support. |
-
-## System Requirements
-
-- PHP `8.2` or newer.
-- Composer.
-- Node.js and npm.
-- MySQL.
-- Git.
-- PHP extensions required by the application/deployment include PDO MySQL, mbstring, XML, and Zip.
-
-## Installation
-
-The commands below are Windows/PowerShell friendly.
-
-```powershell
-git clone <repository-url>
-cd final-project
-composer install
-npm install
-Copy-Item .env.example .env
-php artisan key:generate
-```
-
-Configure the database connection in `.env`:
-
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=speakly
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Run migrations and seeders:
-
-```powershell
-php artisan migrate
-php artisan db:seed
-```
-
-The default database seeder already calls the presentation demo seeder. You can also rerun it directly:
-
-```powershell
-php artisan db:seed --class=PresentationDemoSeeder
-```
-
-Build or serve frontend assets:
-
-```powershell
-npm run build
-```
-
-For active development:
-
-```powershell
-npm run dev
-php artisan serve
-```
-
-The `.env.example` uses `APP_URL=http://final-project.test`, which is suitable for a local Laravel Herd-style domain if configured. `php artisan serve` also works for standard local development.
-
-## Live Notifications
-
-The application stores notifications in the database as before and also broadcasts them live through Laravel Reverb and Laravel Echo. If Reverb is not running, users can still refresh the page and see database notifications normally.
-
-For local real-time testing, run these processes in separate terminals:
-
-```powershell
-php artisan serve
-php artisan reverb:start
-npm run dev
-php artisan queue:work
-```
-
-`php artisan queue:work` is needed when queued jobs are used. The default `.env.example` uses `QUEUE_CONNECTION=database` and `BROADCAST_CONNECTION=reverb`.
-
-Required Reverb environment variables:
-
-```dotenv
-BROADCAST_CONNECTION=reverb
-REVERB_APP_ID=
-REVERB_APP_KEY=
-REVERB_APP_SECRET=
-REVERB_HOST=127.0.0.1
-REVERB_PORT=8080
-REVERB_SCHEME=http
-VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
-VITE_REVERB_HOST="${REVERB_HOST}"
-VITE_REVERB_PORT="${REVERB_PORT}"
-VITE_REVERB_SCHEME="${REVERB_SCHEME}"
-```
-
-Generate real app credentials for each environment and do not commit secrets. Production deployments, including Railway, need a separate WebSocket/Reverb process or service configuration alongside the Laravel web process.
-
-## Session Expiration
-
-When a browser session expires or a CSRF token is no longer valid, web users are redirected to the login/register page with the message: "Your session has expired. Please log in again." JSON/API requests receive a JSON `419` response with the same message. CSRF protection remains enabled.
-
-## Environment Variables
-
-Important `.env` values:
-
-| Variable | Purpose |
-| --- | --- |
-| `APP_NAME` | Application name displayed by Laravel. |
-| `APP_ENV` | Environment, for example `local` or `production`. |
-| `APP_KEY` | Required Laravel encryption key. Generate with `php artisan key:generate`. |
-| `APP_DEBUG` | Enables detailed errors in local development. Keep false in production. |
-| `APP_URL` | Base URL used by route and asset generation. |
-| `DB_CONNECTION` | Database driver, currently MySQL in `.env.example`. |
-| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection settings. |
-| `SESSION_DRIVER` | Session storage driver; `.env.example` uses `database`. |
-| `CACHE_STORE` | Cache storage driver; `.env.example` uses `database`. |
-| `QUEUE_CONNECTION` | Queue driver; `.env.example` uses `database`. |
-| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM_ADDRESS` | Mail configuration for notification/email features. Local default is log mail. |
-| `FILESYSTEM_DISK` | Storage disk used by uploaded files. |
-| `VITE_APP_NAME` | App name exposed to Vite-built assets. |
-
-Do not commit real secrets or production `.env` files.
-
-## Demo Data and Login Accounts
-
-`PresentationDemoSeeder` creates a presentation-ready scenario with users, roles, programs, courses, groups, rooms, schedules, enrollments, attendance, tuition payments, employee payments, notifications, messages, reviews, teacher resources, and a pending approval account.
-
-The seeder is designed to be safe to rerun on an existing database. It uses stable demo identifiers and refreshes only known demo notification data for known demo users.
-
-Password for all demo accounts:
-
+# 🏫 Habiba School — Système de gestion scolaire (100 % hors ligne)
+
+Application web locale développée avec **Laravel** et **MySQL** pour digitaliser entièrement la gestion quotidienne d'une école de cours de soutien (élèves, groupes, présences, paiements FIFO, rémunération des enseignants, comptabilité et impression thermique de reçus **80 mm**).
+
+Pensée pour un usage quotidien sur **écran tactile Windows 11 / Laragon**, **sans connexion Internet**, avec une interface bilingue **Français / Arabe (RTL)**.
+
+---
+
+## 🎯 Pourquoi ce logiciel ? (Feuilles papier vs Habiba School)
+
+| Besoin quotidien | Feuilles papier traditionnelles | Habiba School |
+|---|---|---|
+| **Suivi des présences** | Feuilles volantes, ratures, oublis d'inscription/arrêt | Pointage rapide en 3 états (vide, présent, absent) + tableau mensuel clair |
+| **Paiements & impayés** | Recomptage manuel à chaque visite, erreurs d'addition | Calcul automatique **FIFO** : séances payées (vert) / non payées (ambre) |
+| **Avances & crédits** | Notes dans la marge faciles à perdre | Crédit restant (`sessions_left`) recalculé et visible en permanence |
+| **Élèves multi-groupes** | Risque de doublons ou de confusion de tarifs | Fiche élève unique liée à plusieurs groupes (`250 / 500 / 1000 DA`…) |
+| **Paie des professeurs** | Calcul long et sujet aux erreurs en fin de mois | Commission configurable par prof (y compris **`0 %`**) et synthèse instantanée |
+| **Reçus & impression** | Carnets à remplir à la main | Impression thermique silencieuse **80 mm (Xprinter XP-80C)** en 1 clic, sans onglet parasite |
+| **Emplois du temps** | Conflits et rigidité en cas de changement | **0, 1 ou plusieurs créneaux** par groupe, aucun blocage pour les débutants |
+| **Sécurité & sauvegardes** | Risque de perte définitive des registres | Exports Excel & SQL + sauvegarde mensuelle automatique sans cron |
+
+---
+
+## ✨ Fonctionnalités principales
+
+- **Gestion des élèves & groupes**
+  - Fiches élèves uniques avec détection/prévention des doublons intra-groupe et numérotation **FIFO** stricte selon l'ordre d'inscription.
+  - Conservation complète de l'historique des élèves arrêtés (`active` / `stopped`) sans suppression de données.
+  - Gestion de groupes **multi-créneaux** (2 séances/semaine ou plus) ou **sans horaire fixe** (génération automatique de colonnes hebdomadaires `Sem 1/MM` à `Sem 4/MM` + ajout de séances à la demande).
+  - Aucun blocage strict de salle/horaire lors de la saisie afin d'éviter de freiner les utilisateurs non techniques.
+
+- **Pointage & appel tactile optimisé**
+  - Panneau *« Tous les groupes »* repliable (fermé par défaut) pour maximiser l'espace à l'écran.
+  - Auto-réduction de la liste *« Groupes ayant cours ce jour »* dès l'ouverture d'un groupe (clic sur la carte ou bouton **Fermer** pour rouvrir).
+  - Pointage à 3 états : **Vide** (aucune ligne en base), **Présent (`+`)**, **Absent (`-`)**.
+  - Bouton tactile **`PAYER` (`دفع`)** intégré directement dans l'appel du jour avec modale rapide et rafraîchissement instantané des badges FIFO sans perdre les pointages en cours.
+
+- **Paiements élèves & moteur FIFO**
+  - Saisie directe en **dinars (DA)** : calcul automatique côté serveur du nombre de séances couvertes selon le `price_per_session` du groupe sélectionné (`250`, `500`, `1000 DA`…).
+  - Gestion automatique des **avances** (badge `Avance` / `تسبيق` empilé au-dessus du montant) et mise à jour de `sessions_left`.
+  - **Séparation claire des actions** (boutons empilés sans défilement horizontal) :
+    - **Enregistrer (`حفظ`)** : sauvegarde AJAX instantanée + mise à jour KPI/historique **sans imprimer** (idéal si l'imprimante est éteinte).
+    - **Imprimer reçu (`طباعة الوصل`)** : impression directe du dernier paiement validé avec garde anti-doublon si le montant a été modifié sans enregistrer.
+
+- **Paiements professeurs & commissions**
+  - Rémunération calculée automatiquement sur les séances réellement présentées (`present`).
+  - Taux de commission configurable par enseignant (ex. `40 %`, `50 %`, ou **`0 %`** pour la direction) — affiché en **lecture seule** sur la page de paie pour éviter toute modification accidentelle.
+  - Bouton de navigation tactile **Précédent / Retour** sur les vues détaillées et actions `Enregistrer` / `Imprimer reçu` séparées.
+
+- **Impression thermique silencieuse (Xprinter XP-80C)**
+  - Chargement du reçu 80 mm dans un **`<iframe>` caché** (`?autoprint=0`) avec verrou anti-double impression et timeout de sécurité si l'imprimante est débranchée.
+  - Zéro nouvel onglet Chrome laissé ouvert ; compatible nativement avec le mode `--kiosk-printing`.
+
+- **Administration, hors-ligne & sauvegardes**
+  - **Déconnexion** (avec confirmation) et **Export Excel** déplacés dans la page **Paramètres** pour éviter les clics accidentels sur écran tactile.
+  - **Sauvegarde mensuelle automatique sans cron Linux** : adaptée à Windows 11 / Laragon via un middleware exécuté en phase `terminate()` avec un fichier marqueur léger (aucun ralentissement quotidien).
+  - **100 % hors ligne** : aucune dépendance CDN ou police externe (Google Fonts retirées).
+
+---
+
+## 🛠️ Architecture & Stack technique
+
+### Technologies
+| Couche | Technologies |
+|---|---|
+| **Backend** | PHP, Laravel (Eloquent ORM, Migrations, Middleware, Blade) |
+| **Base de données** | MySQL (contraintes d'unicité + index de performance) |
+| **Frontend** | Blade, Tailwind CSS, Vite, JavaScript / AJAX (`fetch`) |
+| **Internationalisation** | Bilingue **FR / AR** (`lang/fr.json`, `lang/ar.json`) avec support **RTL** |
+| **Impression** | HTML/CSS `@media print` 80 mm + `<iframe>` caché + Xprinter XP-80C (`--kiosk-printing`) |
+| **Exports & Backup** | Export Excel mensuel automatique + script batch SQL Windows (`backup_db.bat`) |
+| **Tests** | Pest (tests fonctionnels et d'intégration) |
+
+### Structure principale
 ```text
-password
+app/
+├── Http/
+│   ├── Controllers/
+│   │   ├── AccountingController.php
+│   │   ├── AdminAttendanceController.php
+│   │   ├── AdminEmployeePaymentController.php
+│   │   ├── AdminScheduleController.php
+│   │   ├── AdminSettingsController.php
+│   │   ├── AdminTimetableHubController.php
+│   │   ├── AdminEmployeePaymentController.php
+│   │   └── SecretaryOperationsController.php
+│   └── Middleware/
+│       └── TriggerMonthlyAutoBackup.php
+├── Models/
+│   ├── AttendanceRecord.php
+│   ├── Course.php
+│   ├── CourseClass.php        # Table `classes` (groupes)
+│   ├── EmployeePayment.php
+│   ├── Room.php
+│   ├── Schedule.php
+│   ├── ScheduleException.php
+│   ├── Student.php
+│   ├── Teacher.php
+│   └── TuitionPayment.php
+└── Support/
+    ├── AttendanceScheduleService.php
+    ├── EmployeePaymentService.php
+    ├── ExcelBackupExporter.php
+    ├── MonthlyAutoBackupService.php
+    └── TuitionFinancialService.php
 ```
 
-| Role | Name | Email | Status |
-| --- | --- | --- | --- |
-| Admin | Admin Demo | `admin@lumina.test` | Approved |
-| Secretary | Sarah Secretary | `secretary@lumina.test` | Approved |
-| Teacher | Sofia Rossi | `teacher.sofia@lumina.test` | Approved |
-| Teacher | Karim Haddad | `teacher.karim@lumina.test` | Approved |
-| Teacher | Nadia Klein | `teacher.nadia@lumina.test` | Approved |
-| Parent | Maya Benali | `parent.maya@lumina.test` | Approved |
-| Parent | Amine Haddad | `parent.amine@lumina.test` | Approved |
-| Student | Alex Benali | `student.alex@lumina.test` | Approved |
-| Student | Lina Benali | `student.lina@lumina.test` | Approved |
-| Student | Yacine Benali | `student.yacine@lumina.test` | Approved |
-| Student | Omar Haddad | `student.omar@lumina.test` | Approved |
-| Student | Sara Haddad | `student.sara@lumina.test` | Approved |
-| Student | Nour Bensaid | `student.nour@lumina.test` | Approved |
-| Student | Amina Pending | `pending.student@lumina.test` | Pending approval |
+### Schéma relationnel clé
+- **Pas de table `levels` ni `sessions` dédiées** : les niveaux sont portés par `courses.name`, et les séances sont générées dynamiquement depuis `schedules` (créneaux hebdomadaires nullables / 1-N) et `schedule_exceptions` (`extra`, `cancelled`, `moved_out`, `moved_in`).
+- **Pivot `class_student`** : la colonne auto-incrémentée `id` garantit l'ordre **FIFO** d'affichage du groupe ; `status` (`active` / `stopped`) et `stopped_at` conservent l'historique sans perte.
+- **Moteur FIFO sans clé étrangère fragile** : les `N` premières présences `present` d'un élève dans un groupe (`date ASC, id ASC`) sont automatiquement considérées comme payées à partir de `SUM(sessions_purchased)`.
+- **Tarifs & commissions** : `courses.price` et `courses.price_per_session` stockent le tarif par séance ; `teachers.commission_percentage` utilise l'opérateur `?? 50` (et jamais `?: 50`) afin de supporter un taux exact de **`0 %`**.
 
-Demo highlights include:
+### Optimisations de performance
+Conçue et validée sur une charge réelle de **~47 groupes, 500+ élèves uniques, 745 inscriptions, 5 100+ pointages et 1 200+ paiements** :
+- Élimination des requêtes **N+1** sur les paiements élèves, la comptabilité, la paie professeurs et la liste des élèves via agrégations SQL groupées.
+- Pagination côté serveur sur `/payments` avec préservation des KPI globaux.
+- Chargement paresseux (*lazy loading* AJAX) des données et dates déplaçables sur `/attendance`.
+- Index SQL dédiés ajoutés via migration additive (`schedules`, `attendance_records`, `tuition_payments`, `class_student`, `employee_payments`).
+- Zéro requête HTTP externe au chargement du layout.
 
-- English, French, Spanish, German, and IELTS course data.
-- Teacher assignments to groups.
-- Student enrollments across multiple groups.
-- Parent-child links only for underage linked students.
-- Tuition payments and scholarship/discount examples.
-- Employee payment records for Sofia, Karim, and Sarah.
-- Attendance and resource/homework data.
-- Realistic notifications for payments, group assignments, homework/resources, and welcome messages.
+---
 
-## Testing
-
-Run the full test suite:
-
-```powershell
-php artisan test
-```
-
-Compact output:
-
-```powershell
-php artisan test --compact
-```
-
-Useful focused test filters:
-
-```powershell
-php artisan test --filter=Notification --compact
-php artisan test --filter=EmployeePayment --compact
-php artisan test --filter=TeacherResource --compact
-php artisan test --filter=Financial --compact
-php artisan test --filter=PresentationDemoSeeder --compact
-```
-
-The project includes feature tests for:
-
-- Authentication, registration, email verification, password reset, and two-factor authentication.
-- Approval and unapproval flows.
-- Role dashboard access.
-- Admin language programs, courses, classrooms, schedules, employees, and employee payments.
-- Secretary registrations, payments, groups, accounts, and timetables.
-- Teacher attendance, resources, notifications, dashboard data, settings, and timetables.
-- Student/parent financial pages and scholarships.
-- Messaging and conversation authorization.
-- API authentication and timetable endpoints.
-- Presentation and workflow seeders.
-- Docker startup/deployment behavior.
-
-## Useful Commands
-
-```powershell
-php artisan optimize:clear
-php artisan migrate
-php artisan migrate:fresh --seed
-php artisan db:seed --class=PresentationDemoSeeder
-php artisan route:list
-php artisan test --compact
-npm run dev
-npm run build
-vendor\bin\pint --dirty
-```
-
-Composer also includes:
-
-```powershell
-composer run dev
-composer run test
-```
-
-## Deployment
-
-### Docker
-
-The root `Dockerfile` builds the application in stages:
-
-1. Installs Composer dependencies.
-2. Builds frontend assets with Node and Vite.
-3. Produces a PHP `8.4-cli` runtime image.
-4. Copies built assets into `public/build`.
-5. Exposes port `8080`.
-
-The entrypoint script:
-
-- Waits for database connectivity.
-- Runs `php artisan migrate --force`.
-- Clears optimization caches.
-- Starts Laravel with:
+## ⚙️ Installation locale (Windows / Laragon ou standard)
 
 ```bash
-php -S 0.0.0.0:${PORT:-8080} -t public
+git clone [https://github.com/lakhdar-djiad/Habiba-School.git](https://github.com/lakhdar-djiad/Habiba-School.git)
+cd Habiba-School
+
+composer install
+cp .env.example .env
+php artisan key:generate
+
+# Configurer DB_DATABASE, DB_USERNAME, DB_PASSWORD dans .env, puis :
+php artisan migrate
+
+# Compiler les assets front-end
+npm install
+npm run build
+
+# Lancer le serveur (hors Laragon)
+php artisan serve
 ```
 
-### Railway
-
-`RAILWAY_DEPLOYMENT.md` documents Railway deployment. Required practical steps include:
-
-- Add a Railway web service from this repository.
-- Add a Railway MySQL database.
-- Set production environment variables in Railway.
-- Generate and set `APP_KEY`.
-- Run migrations and seeders with `php artisan migrate --seed --force`.
-- Run `php artisan storage:link`.
-- Run `php artisan optimize:clear` after environment changes.
-- Keep `APP_DEBUG=false` in production.
-
-## Project Structure
-
-```text
-app/Http/Controllers      Role dashboards, admin, secretary, teacher, student, parent, approval, messaging, and API controllers
-app/Models                Eloquent models for users, courses, classes, schedules, payments, resources, notifications, and reviews
-app/Notifications         Database notification classes
-app/Support               Financial, dashboard, payment receipt, notification, and helper services
-database/migrations       Database schema
-database/seeders          Roles, permissions, presentation data, and demo workflows
-database/factories        Test data factories
-resources/views           Blade templates grouped by role and feature
-resources/css             Tailwind CSS and project theme variables
-resources/js              JavaScript entry point
-routes/web.php            Web routes and role-protected pages
-routes/api.php            Sanctum-protected API routes
-tests/Feature             Laravel/Pest feature tests
-tests/Unit                Unit and deployment tests
-public/build              Vite build output after `npm run build`
+En production sous **Laragon (Windows 11)** :
+```powershell
+php artisan optimize:clear
+php artisan optimize
 ```
+*(Utiliser **uniquement** sur une nouvelle installation ou avec `--force` pour des migrations additives. Ne jamais exécuter `migrate:fresh` sur une base contenant des données réelles.)*
 
-## Screenshots
+---
 
-Screenshots can be added here for dashboards, timetables, payments, resources, and notifications.
+## 🧪 Tests
 
-## Academic Context
+Pour exécuter la suite de tests automatisés :
+```bash
+php artisan test
+```
+Consultez le fichier **[`TESTING.md`](./TESTING.md)** pour la checklist complète de tests manuels (paiements FIFO, groupes sans horaire, commissions à `0 %`, impression thermique Xprinter XP-80C, bascule FR/AR RTL).
 
-This project was developed as a final-year/final project to demonstrate full-stack web development using Laravel. It highlights MVC design, relational database modeling, role-based access control, authentication, server-rendered UI, file uploads, notifications, financial workflows, automated tests, and deployment preparation.
+---
 
-## Author
+## 🔒 Sécurité & confidentialité
 
-- Hamdane Chihab
+Ce dépôt contient **exclusivement le code source de l'application**. Pour des raisons de confidentialité :
+- Aucune donnée réelle d'élèves, de parents, de numéros de téléphone ou de comptabilité n'est incluse.
+- `.env`, les sauvegardes SQL/Excel (`backups/`), `storage/` et les scripts d'import de données réelles sont strictement exclus via `.gitignore`.
 
-## License
+---
 
-No standalone license file is included in this repository. This project is intended for academic use.
+## 👤 Auteur
+
+**Lakhdar Djiad Kaouache** — Développeur Full-Stack (PHP / Laravel / MySQL) & étudiant en Master Intelligence Artificielle  
+GitHub : [@lakhdar-djiad](https://github.com/lakhdar-djiad)
